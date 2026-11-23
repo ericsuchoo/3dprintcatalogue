@@ -3,7 +3,6 @@ import ContextWrapper from "../ContextWrapper";
 import InnerPageWrapper from "../InnnerPageWrapper";
 import { HomeHero } from "./Hero";
 import { HomeCategories } from "./Categories";
-import { HomeCta } from "./Cta";
 import { OriginsBar } from "./OriginsBar";
 
 export type CategoryCardMeta = {
@@ -56,13 +55,6 @@ const HomePageWrapper: React.FC<Props> = ({
 
         <HomeCategories data={categories.slice(0, 12)} ctaTheme="orange" />
 
-        <HomeCta
-          title={meta.cta_title}
-          description={meta.cta_description}
-          image={meta.cta_cover_image}
-          cta={{ label: meta.cta_label, href: meta.cta_link }}
-          characters={characters}
-        />
       </InnerPageWrapper>
     </ContextWrapper>
   );
