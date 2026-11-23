@@ -100,6 +100,7 @@ interface Props {
       proveedorId?: string | null;
 
       etiquetaId?: string | null;
+      tipoProducto?: "cosplay" | "figura" | null;
 
       sort?: "newest" | "price_asc" | "price_desc";
 
@@ -487,7 +488,7 @@ export const Main: React.FC<Props> = ({
 
     const tipoProducto =
 
-      next.tipoProducto ??
+      next.tipoProducto ?? data.pagination?.tipoProducto ??
 
       (typeof window !== "undefined"
 
@@ -1358,12 +1359,12 @@ export const Main: React.FC<Props> = ({
                     {selectedCharacterName ||
                       (filtroExploraActivo
                         ? nombreFiltroExplora ?? "Cargando..."
-                        : "NUESTRO UNIVERSO")}
+                        : data.pagination?.tipoProducto === "cosplay" ? "COSPLAYS" : "NUESTRO UNIVERSO")}
                   </span>
                 </h2>
                 <p className="mt-2 text-[10px] sm:text-xs font-bold uppercase tracking-[0.18em] text-zinc-400">
                   {selectedCharacterName ? (
-                    <>Mostrando {pageStart}-{pageEnd} de {totalProducts} {totalProducts === 1 ? "producto" : "productos"} del personaje seleccionado</>
+                    <>Mostrando {pageStart}-{pageEnd} de {totalProducts} {data.pagination?.tipoProducto === "cosplay" ? "producto(s) Cosplay" : totalProducts === 1 ? "producto" : "productos"} del personaje seleccionado</>
                   ) : filtroExploraActivo ? (
                     <>Mostrando {pageStart}-{pageEnd} de {totalProducts} {totalProducts === 1 ? "producto" : "productos"}{tipoFiltroExplora === "franquicia" ? " de la franquicia seleccionada" : " del universo seleccionado"}</>
                   ) : (
@@ -1388,7 +1389,7 @@ export const Main: React.FC<Props> = ({
 
             <div className="mb-5">
 
-              <CharacterSearchD1 />
+              <CharacterSearchD1 cosplayOnly={data.pagination?.tipoProducto === "cosplay"} />
 
             </div>
 
@@ -1544,6 +1545,7 @@ export const Main: React.FC<Props> = ({
                   key={product.slug ?? index}
 
                   card={product}
+                  cosplayOnly={data.pagination?.tipoProducto === "cosplay"}
 
                 />
 

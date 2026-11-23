@@ -45,6 +45,8 @@ function productSlug(product: {
 }
 
 const { slug } = Astro.params;
+const cosplayOnly = Astro.url.searchParams.get("tipoProducto") === "cosplay";
+const scopeQuery = cosplayOnly ? "&tipoProducto=cosplay" : "";
 
 const productIdParam = Astro.url.searchParams.get("id");
 const parsedProductId = productIdParam ? Number(productIdParam) : null;
@@ -104,7 +106,7 @@ if (productId) {
 
   if (slug !== expectedSlug) {
     return Astro.redirect(
-      `/shop/${expectedSlug}?id=${product.id_producto}`
+      `/shop/${expectedSlug}?id=${product.id_producto}${scopeQuery}`
     );
   }
 }
@@ -140,7 +142,7 @@ if (!product) {
    * Desde aquí todo producto queda identificado por su ID.
    */
   return Astro.redirect(
-    `/shop/${productSlug(product)}?id=${product.id_producto}`
+    `/shop/${productSlug(product)}?id=${product.id_producto}${scopeQuery}`
   );
 }
 
@@ -259,10 +261,12 @@ let relatedRows: ProductoRow[] = [];
 if (product.id_personaje) {
   const rel = await db
     .prepare(`
-      SELECT *
+      SELECT id_producto, nombre_producto, subtitulo,
+             img_producto, descripcion, precio, descuento, unidades
       FROM productos
       WHERE id_producto != ?
         AND id_personaje = ?
+        ${cosplayOnly ? "AND NULLIF(TRIM(tipo_cosplay), '') IS NOT NULL" : ""}
       ORDER BY id_producto DESC
       LIMIT 8
     `)
@@ -311,6 +315,7 @@ const data = {
     aspectos_variables: product.aspectos_variables ?? "",
 
     tipo_cosplay: product.tipo_cosplay ?? "",
+    cosplayScope: cosplayOnly,
 
     personajeId: product.id_personaje ?? null,
     universoId: product.id_universo ?? null,

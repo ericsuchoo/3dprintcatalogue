@@ -6,23 +6,27 @@ const Header: React.FC = () => {
 
     return (
         <header className="fixed top-0 left-0 w-full z-50 text-white bg-black border-b border-white/10 backdrop-blur-md bg-opacity-90">
-            <div className="container flex justify-between items-center py-4">
-                <a href="/" className="font-black text-[20px] md:text-[24px] uppercase tracking-tighter italic">
+            <div className="container flex min-h-16 justify-between items-center gap-3 py-2 sm:py-4">
+                <a href="/" className="shrink-0 font-black text-[15px] sm:text-[20px] md:text-[24px] uppercase tracking-tighter italic">
                     DCImpress <span className="text-red-500">3D</span> Store
                 </a>
                 
-                <nav className="flex gap-6 md:gap-8 items-center">
+                <nav className="flex min-w-0 flex-1 justify-end gap-3 sm:gap-4 md:gap-7 items-center overflow-x-auto whitespace-nowrap scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {/* NUEVO ENLACE A LA PESTAÑA DE EXPLORAR GÉNEROS */}
-                    <a href="/explorar" className="text-[14px] md:text-[16px] text-white uppercase font-bold tracking-widest hover:text-red-500 transition-colors">
+                    <a href="/explorar" className="text-[10px] sm:text-[12px] md:text-[14px] text-white uppercase font-bold tracking-widest hover:text-red-500 transition-colors">
                         Ver + Personajes 
                     </a>
 
-                    <a href="/shop" className="text-[14px] md:text-[16px] text-white uppercase font-bold tracking-widest hover:text-red-500 transition-colors">
+                    <a href="/cosplays" className="text-[10px] sm:text-[12px] md:text-[14px] text-[#00eeff] uppercase font-bold tracking-widest hover:text-white transition-colors">
+                        Cosplays
+                    </a>
+
+                    <a href="/shop" className="text-[10px] sm:text-[12px] md:text-[14px] text-white uppercase font-bold tracking-widest hover:text-red-500 transition-colors">
                         Catalogo Completo
                     </a>
                     
                     {/* Contenedor relativo para posicionar el badge */}
-                    <a href="/shop-2" className="relative text-[14px] md:text-[16px] text-white uppercase font-bold tracking-widest hover:text-red-500 transition-colors">
+                    <a href="/shop-2" className="relative text-[10px] sm:text-[12px] md:text-[14px] text-white uppercase font-bold tracking-widest hover:text-red-500 transition-colors">
                         MIS Favoritos
                         {favCount > 0 && (
                             <span className="absolute -top-2 -right-5 bg-red-600 text-white px-1.5 py-0.5 rounded-full text-[9px] font-black animate-pulse leading-none flex items-center justify-center min-w-[18px] h-[18px] border border-black">

@@ -557,8 +557,8 @@ const data = {
     proveedorId ||
     etiquetaId ||
     sort !== "newest" ||
-    tipoProducto !== null
-      ? "/shop"
+    tipoProducto === "figura"
+      ? (tipoProducto === "cosplay" ? "/shop?tipoProducto=cosplay" : "/shop")
       : null,
 
   pagination: {
@@ -587,6 +587,7 @@ const data = {
       : null,
 
     sort,
+    tipoProducto,
   },
 };
 ---

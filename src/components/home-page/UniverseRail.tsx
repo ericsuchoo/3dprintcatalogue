@@ -9,11 +9,13 @@ type UniverseCard = {
 interface Props {
   items: UniverseCard[];
   activeUniversoId?: string | null;
+  basePath?: string;
 }
 
 export const UniverseRail: React.FC<Props> = ({
   items,
   activeUniversoId = null,
+  basePath = "/explorar",
 }) => {
   const railRef = useRef<HTMLDivElement | null>(null);
   const intervalRef = useRef<number | null>(null);
@@ -27,7 +29,7 @@ export const UniverseRail: React.FC<Props> = ({
   const buildHref = (universoId: string) => {
     const params = new URLSearchParams();
     params.set("universoId", universoId);
-    return `/explorar?${params.toString()}`;
+    return `${basePath}?${params.toString()}`;
   };
 
   useEffect(() => {

@@ -70,9 +70,20 @@ export const GET: APIRoute = async ({
     .trim()
     .slice(0, 80);
 
-  if (query.length < 2) {
+  const rawIds = url.searchParams.get("ids")?.slice(0, 2048) ?? null;
+
+  if (rawIds === null && query.length < 2) {
     return jsonResponse({ results: [] });
   }
+
+  const cosplayOnly = url.searchParams.get("tipoProducto") === "cosplay";
+  const cosplayWhere = cosplayOnly
+    ? `AND EXISTS (
+        SELECT 1 FROM productos cosplay
+        WHERE cosplay.id_personaje = p.id_personaje
+          AND NULLIF(TRIM(cosplay.tipo_cosplay), '') IS NOT NULL
+      )`
+    : "";
 
   const db = (locals as any).runtime?.env?.DB;
 
@@ -114,16 +125,54 @@ export const GET: APIRoute = async ({
       p.nombre_personaje,
       u.nombre_universo,
 
-      (
+      ${cosplayOnly ? `COALESCE(
+        (SELECT pr.img_producto
+         FROM productos pr
+         WHERE pr.id_personaje = p.id_personaje
+           AND NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL
+           AND NULLIF(TRIM(pr.img_producto), '') IS NOT NULL
+         ORDER BY pr.id_producto DESC LIMIT 1),
+        (SELECT pi.url FROM personajes_imagenes pi
+         WHERE pi.id_personaje = p.id_personaje
+         ORDER BY pi.es_principal DESC, pi.orden ASC LIMIT 1)
+      )` : `(
         SELECT pi.url
         FROM personajes_imagenes pi
         WHERE pi.id_personaje = p.id_personaje
-        ORDER BY
-          pi.es_principal DESC,
-          pi.orden ASC
+        ORDER BY pi.es_principal DESC, pi.orden ASC
         LIMIT 1
-      ) AS img_personaje
+      )`} AS img_personaje
     `;
+
+    // Recuperación puntual de favoritos del buscador de la portada.
+    // Límite estricto; usa la clave primaria, sin leer todo el catálogo.
+    if (rawIds !== null) {
+      const ids = Array.from(new Set(
+        rawIds.split(",")
+          .slice(0, 40)
+          .map((value) => Number(value.trim()))
+          .filter((id) => Number.isSafeInteger(id) && id > 0)
+      ));
+
+      if (!ids.length) return jsonResponse({ results: [] });
+
+      const result = await db.prepare(`
+        SELECT ${characterFields}
+        FROM personajes p
+        LEFT JOIN universos u ON u.id_universo = p.id_universo
+        WHERE p.id_personaje IN (${ids.map(() => "?").join(",")})
+        LIMIT 40
+      `).bind(...ids).all();
+
+      return jsonResponse({
+        results: ((result.results || []) as CharacterRow[]).map((row) => ({
+          id: String(row.id_personaje),
+          name: row.nombre_personaje,
+          universe: row.nombre_universo || "",
+          image: row.img_personaje || "",
+        })),
+      });
+    }
 
     for (const prefix of prefixVariants) {
       if (selected.size >= MAX_RESULTS) break;
@@ -144,6 +193,7 @@ export const GET: APIRoute = async ({
         WHERE
           p.nombre_personaje >= ?
           AND p.nombre_personaje < ?
+          ${cosplayWhere}
 
         ORDER BY
           p.nombre_personaje ASC,
@@ -197,9 +247,11 @@ export const GET: APIRoute = async ({
         LEFT JOIN universos u
           ON u.id_universo = p.id_universo
 
-        WHERE
+        WHERE (
           p.nombre_personaje LIKE ? ESCAPE '\\'
           OR u.nombre_universo LIKE ? ESCAPE '\\'
+        )
+        ${cosplayWhere}
 
         ORDER BY
           p.nombre_personaje ASC,

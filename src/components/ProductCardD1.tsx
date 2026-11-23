@@ -23,6 +23,7 @@ export interface ProductLiteD1 {
 
 export interface ProductCardD1Props {
   card: ProductLiteD1;
+  cosplayOnly?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -92,6 +93,7 @@ function getPricePresentation(card: ProductLiteD1) {
 
 export const ProductCardD1: React.FC<ProductCardD1Props> = ({
   card,
+  cosplayOnly = false,
   className,
   style,
 }) => {
@@ -154,7 +156,7 @@ export const ProductCardD1: React.FC<ProductCardD1Props> = ({
       </button>
 
       <a
-  href={`/shop/${card.slug}?id=${encodeURIComponent(String(card.id))}`}
+  href={`/shop/${card.slug}?id=${encodeURIComponent(String(card.id))}${cosplayOnly ? "&tipoProducto=cosplay" : ""}`}
   className="flex flex-col h-full relative z-10"
 >
         <div className="aspect-[2/3] overflow-hidden bg-[#111] relative">

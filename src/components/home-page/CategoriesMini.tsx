@@ -12,15 +12,16 @@ type CategoryItem = {
 
 interface Props {
   data: CategoryItem[];
+  cosplayOnly?: boolean;
 };
 
 /* 🔥 CARD PRO */
-const CategoryCard: React.FC<{ item: CategoryItem }> = ({ item }) => {
+const CategoryCard: React.FC<{ item: CategoryItem; cosplayOnly?: boolean }> = ({ item, cosplayOnly = false }) => {
   const personajeId = item.meta?.id_personaje;
 
   const href =
     personajeId != null
-      ? `/shop?personajeId=${encodeURIComponent(String(personajeId))}`
+      ? `/shop?personajeId=${encodeURIComponent(String(personajeId))}${cosplayOnly ? "&tipoProducto=cosplay" : ""}`
       : "/shop";
 
   const images = item.meta.gallery || [];
@@ -73,7 +74,7 @@ const CategoryCard: React.FC<{ item: CategoryItem }> = ({ item }) => {
         </div>
 
         <div className="text-[9px] sm:text-[10px] uppercase opacity-75 font-bold text-zinc-300 mt-1">
-          {item.productsCount} Variante
+          {item.productsCount} {cosplayOnly ? "Cosplay" : "Variante"}
           {item.productsCount !== 1 ? "s" : ""}
         </div>
 
@@ -88,12 +89,12 @@ const CategoryCard: React.FC<{ item: CategoryItem }> = ({ item }) => {
 };
 
 /* 🔥 LISTADO */
-export const CategoriesMini: React.FC<Props> = ({ data }) => {
+export const CategoriesMini: React.FC<Props> = ({ data, cosplayOnly = false }) => {
   return (
     <section className="px-4 sm:px-5">
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5">
         {data.map((item, index) => (
-          <CategoryCard key={index} item={item} />
+          <CategoryCard key={index} item={item} cosplayOnly={cosplayOnly} />
         ))}
       </div>
     </section>

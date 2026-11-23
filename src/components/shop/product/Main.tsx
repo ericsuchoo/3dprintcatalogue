@@ -24,6 +24,11 @@ export const Main: React.FC<Props> = ({ data }) => {
 
   return (
     <div className="w-full max-w-[1600px] mx-auto bg-black px-0 sm:px-0 md:px-6 pt-16 md:pt-20 lg:pt-20">
+      {meta.cosplayScope && (
+        <a href="/cosplays" className="mb-5 ml-4 md:ml-0 inline-flex items-center rounded-full border border-[#00eeff]/40 px-4 py-2 text-xs font-bold uppercase tracking-widest text-[#00eeff] transition hover:bg-[#00eeff]/10">
+          ← Volver a Cosplays
+        </a>
+      )}
 
       {/* 🔥 CLAVE: items-stretch */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.6fr)_560px] gap-4 sm:gap-5 xl:gap-8 items-stretch">
@@ -52,7 +57,7 @@ export const Main: React.FC<Props> = ({ data }) => {
 
           <div className="grid grid-cols-2 gap-4 sm:gap-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 mt-5 sm:mt-6">
             {otherProducts.map((product: any, index: number) => (
-              <ProductCard key={product.slug ?? index} card={product} />
+              <ProductCard key={product.slug ?? index} card={product} cosplayOnly={Boolean(meta.cosplayScope)} />
             ))}
           </div>
         </div>

@@ -39,14 +39,6 @@ function getImageSrc(media: MediaLike | null | undefined): string {
   return "";
 }
 
-function normalizeText(value: string) {
-  return value
-    .toLowerCase()
-    .trim()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
 function useDebouncedValue<T>(value: T, delay = 250) {
   const [debounced, setDebounced] = useState(value);
 
@@ -200,7 +192,11 @@ export const HomeCta: React.FC<Props> = ({
   const imageSrc = getImageSrc(image);
 
   const [query, setQuery] = useState("");
-  const debouncedQuery = useDebouncedValue(query, 250);
+  const debouncedQuery = useDebouncedValue(query, 350);
+  const [remoteCharacters, setRemoteCharacters] = useState<CharacterItem[]>([]);
+  const [favoriteCharactersData, setFavoriteCharactersData] = useState<CharacterItem[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
 
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [toast, setToast] = useState("");
@@ -216,16 +212,19 @@ export const HomeCta: React.FC<Props> = ({
       }
     } catch (error) {
       console.error("No se pudieron cargar favoritos:", error);
+    } finally {
+      setFavoritesLoaded(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!favoritesLoaded) return;
     try {
       localStorage.setItem("favorite_characters", JSON.stringify(favoriteIds));
     } catch (error) {
       console.error("No se pudieron guardar favoritos:", error);
     }
-  }, [favoriteIds]);
+  }, [favoriteIds, favoritesLoaded]);
 
   useEffect(() => {
     if (!toast) return;
@@ -233,33 +232,82 @@ export const HomeCta: React.FC<Props> = ({
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const filteredCharacters = useMemo(() => {
-    const safeQuery = normalizeText(debouncedQuery);
+  // La búsqueda ya no requiere enviar todos los personajes en el HTML inicial.
+  useEffect(() => {
+    const q = debouncedQuery.trim();
+    if (q.length < 2) {
+      setRemoteCharacters([]);
+      setSearchLoading(false);
+      return;
+    }
 
-    if (!safeQuery) return [];
-
-    return characters
-      .filter((item) => {
-        const name = normalizeText(item.name || "");
-        const universe = normalizeText(item.universe || "");
-        return name.includes(safeQuery) || universe.includes(safeQuery);
+    const controller = new AbortController();
+    setSearchLoading(true);
+    fetch(`/api/buscar-personajes?q=${encodeURIComponent(q)}`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("Error de búsqueda");
+        return response.json();
       })
-      .slice(0, 12);
-  }, [characters, debouncedQuery]);
+      .then((data) => setRemoteCharacters(Array.isArray(data.results) ? data.results : []))
+      .catch(() => {
+        if (!controller.signal.aborted) setRemoteCharacters([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSearchLoading(false);
+      });
+    return () => controller.abort();
+  }, [debouncedQuery]);
 
-  const favoriteCharacters = useMemo(() => {
-    if (!favoriteIds.length) return [];
+  // Favoritos guardados: buscamos solo IDs que aún no estén en memoria.
+  // Los lotes de 40 evitan lecturas repetidas y preservan listas grandes.
+  useEffect(() => {
+    if (!favoritesLoaded || !favoriteIds.length) return;
 
-    return favoriteIds
-      .map((favId) =>
-        characters.find((item) => String(item.id) === String(favId))
-      )
-      .filter(Boolean) as CharacterItem[];
-  }, [characters, favoriteIds]);
+    const knownIds = new Set(
+      [...characters, ...remoteCharacters, ...favoriteCharactersData].map((item) => String(item.id))
+    );
+    const missing = favoriteIds.filter((id) => !knownIds.has(String(id))).slice(0, 40);
+    if (!missing.length) return;
+
+    const controller = new AbortController();
+    fetch(`/api/buscar-personajes?ids=${encodeURIComponent(missing.join(","))}`, {
+      signal: controller.signal,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("Error de favoritos");
+        return response.json();
+      })
+      .then((data) => {
+        const incoming = Array.isArray(data.results) ? data.results : [];
+        if (incoming.length === 0) return;
+        setFavoriteCharactersData((previous) => {
+          const byId = new Map(previous.map((item) => [String(item.id), item]));
+          for (const item of incoming) byId.set(String(item.id), item);
+          return Array.from(byId.values());
+        });
+      })
+      .catch(() => {
+        // Mantener los favoritos guardados aunque falle una consulta.
+      });
+    return () => controller.abort();
+  }, [favoriteIds, favoritesLoaded, characters, remoteCharacters, favoriteCharactersData]);
+
+  const knownCharacters = useMemo(
+    () => [...characters, ...remoteCharacters, ...favoriteCharactersData],
+    [characters, remoteCharacters, favoriteCharactersData]
+  );
+
+  const filteredCharacters = query.trim().length >= 2 ? remoteCharacters : [];
+  const favoriteCharacters = favoriteIds
+    .map((id) => knownCharacters.find((item) => String(item.id) === id))
+    .filter(Boolean) as CharacterItem[];
 
   const toggleFavorite = useCallback(
     (id: string) => {
-      const selected = characters.find(
+      const selected = knownCharacters.find(
         (item) => String(item.id) === String(id)
       );
 
@@ -275,7 +323,7 @@ export const HomeCta: React.FC<Props> = ({
         return [...prev, id];
       });
     },
-    [characters]
+    [knownCharacters]
   );
 
   const hasQuery = query.trim().length > 0;
@@ -305,7 +353,10 @@ export const HomeCta: React.FC<Props> = ({
                 id="character-search"
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setRemoteCharacters([]);
+                }}
                 placeholder="Ej: Batman, Darth Vader, Dragon Ball..."
                 className="w-full rounded-full border border-white/15 bg-black/40 text-white placeholder:text-white/50 px-5 py-4 pr-14 outline-none backdrop-blur-md focus:border-white/40"
               />
@@ -335,12 +386,15 @@ export const HomeCta: React.FC<Props> = ({
                   Coincidencias
                 </h3>
                 <span className="text-white/70 text-sm">
-                  {filteredCharacters.length} resultado
-                  {filteredCharacters.length === 1 ? "" : "s"}
+                  {searchLoading ? "Buscando..." : `${filteredCharacters.length} resultado${filteredCharacters.length === 1 ? "" : "s"}`}
                 </span>
               </div>
 
-              {filteredCharacters.length > 0 ? (
+              {searchLoading ? (
+                <div className="rounded-2xl border border-white/10 bg-black/30 px-5 py-4 text-white/80">Buscando personajes...</div>
+              ) : query.trim().length < 2 ? (
+                <div className="rounded-2xl border border-white/10 bg-black/30 px-5 py-4 text-white/80">Escribe al menos dos caracteres.</div>
+              ) : filteredCharacters.length > 0 ? (
                 <ResultsSlider
                   items={filteredCharacters}
                   favoriteIds={favoriteIds}

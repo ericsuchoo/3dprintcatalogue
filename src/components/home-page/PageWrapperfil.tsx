@@ -40,7 +40,8 @@ interface Props {
   clearFilterHref?: string | null;
   origenNombre?: string | null;
   productMode?: ProductMode;
-  productModeToggleHref?: string | null;
+  basePath?: string;
+  cosplayOnly?: boolean;
   currentPage?: number;
   totalPages?: number;
   totalCharacters?: number;
@@ -59,7 +60,8 @@ const NewPageWrapper: React.FC<Props> = ({
   clearFilterHref,
   origenNombre = null,
   productMode = "all",
-  productModeToggleHref = null,
+  basePath = "/explorar",
+  cosplayOnly = false,
   currentPage = 1,
   totalPages = 1,
   totalCharacters = 0,
@@ -68,20 +70,6 @@ const NewPageWrapper: React.FC<Props> = ({
   allCharactersMode = false,
 }) => {
   const pageCategories = categories || [];
-
-  const productModeLabel =
-    productMode === "all"
-      ? "Filtrar: cosplay"
-      : productMode === "cosplay"
-        ? "Filtrar: figuras"
-        : "Ver todos";
-
-  const currentModeBadge =
-    productMode === "all"
-      ? "Modo actual: todos"
-      : productMode === "cosplay"
-        ? "Modo actual: cosplay"
-        : "Modo actual: figuras";
 
   const buildPageHref = (page: number) => {
     const params = new URLSearchParams();
@@ -94,7 +82,7 @@ const NewPageWrapper: React.FC<Props> = ({
       params.set("origenId", activeOrigenId);
     }
 
-    if (productMode !== "all") {
+    if (!cosplayOnly && productMode !== "all") {
       params.set("tipoProducto", productMode);
     }
 
@@ -107,7 +95,7 @@ const NewPageWrapper: React.FC<Props> = ({
     }
 
     const query = params.toString();
-    return `/explorar${query ? `?${query}` : ""}`;
+    return `${basePath}${query ? `?${query}` : ""}`;
   };
 
   const pageStart =
@@ -142,7 +130,7 @@ const NewPageWrapper: React.FC<Props> = ({
   }, [currentPage, totalPages]);
 
   const countDescription = discoveryMode
-    ? "Encuentra tu próximo personaje de colección."
+    ? (cosplayOnly ? "Descubre modelos y accesorios para tu próximo cosplay." : "Encuentra tu próximo personaje de colección.")
     : origenNombre
       ? `Mostrando ${pageStart}-${pageEnd} de ${totalCharacters} personajes del origen seleccionado`
       : activeUniversoId
@@ -170,31 +158,31 @@ const NewPageWrapper: React.FC<Props> = ({
       <h1 className="text-[24px] sm:text-[27px] xl:text-[30px] font-black uppercase italic tracking-tight leading-tight text-white">
         {origenNombre ? (
           <>
-            Explora:{" "}
+            {cosplayOnly ? "Cosplays:" : "Explora:"}{" "}
             <span className="text-[#00eeff]">
               {origenNombre}
             </span>
           </>
         ) : activeUniversoId ? (
           <>
-            Explora:{" "}
+            {cosplayOnly ? "Cosplays:" : "Explora:"}{" "}
             <span className="text-[#00eeff]">
-              {meta.title?.replace("Explorar: ", "")}
+              {meta.title?.replace(/^Explorar: |^Cosplays: /, "")}
             </span>
+          </>
+        ) : cosplayOnly ? (
+          <>
+            Explora <span className="text-[#00eeff]">Cosplays</span>
           </>
         ) : discoveryMode ? (
           <>
             Explora{" "}
-            <span className="text-[#00eeff]">
-              nuestro universo
-            </span>
+            <span className="text-[#00eeff]">nuestro universo</span>
           </>
         ) : (
           <>
             Todos los{" "}
-            <span className="text-[#00eeff]">
-              personajes
-            </span>
+            <span className="text-[#00eeff]">personajes</span>
           </>
         )}
       </h1>
@@ -206,31 +194,11 @@ const NewPageWrapper: React.FC<Props> = ({
 
     {/* CENTRO: BUSQUEDA */}
     <div className="relative z-40 min-w-0 w-full">
-      {discoveryMode ? (
-        <CharacterSearchD1 />
-      ) : (
-        <div className="hidden lg:block" />
-      )}
+      <CharacterSearchD1 cosplayOnly={cosplayOnly} />
     </div>
 
     {/* DERECHA: ACCIONES */}
     <div className="flex flex-wrap items-center justify-start lg:justify-end gap-3 lg:pt-3">
-      {productModeToggleHref && (
-        <a
-          href={productModeToggleHref}
-          title={currentModeBadge}
-          className={`inline-flex items-center justify-center px-4 py-2.5 rounded-full border transition uppercase tracking-[0.18em] font-black text-[10px] whitespace-nowrap ${
-            productMode === "cosplay"
-              ? "border-[#00eeff] text-[#00eeff] bg-[#00eeff]/10"
-              : productMode === "figura"
-                ? "border-red-500/60 text-red-400 bg-red-500/10"
-                : "border-[#00eeff]/40 text-[#00eeff] hover:bg-[#00eeff]/10"
-          }`}
-        >
-          {productModeLabel}
-        </a>
-      )}
-
       {clearFilterHref && (
         <a
           href={clearFilterHref}
@@ -242,7 +210,7 @@ const NewPageWrapper: React.FC<Props> = ({
 
       {!discoveryMode && (
         <a
-          href="/explorar"
+          href={basePath}
           className="inline-flex items-center justify-center px-4 py-2.5 rounded-full border border-white/20 text-white/80 hover:text-white transition uppercase tracking-[0.18em] font-black text-[10px]"
         >
           Volver a descubrir
@@ -267,6 +235,7 @@ const NewPageWrapper: React.FC<Props> = ({
             <UniverseRail
               items={universes}
               activeUniversoId={activeUniversoId}
+              basePath={basePath}
             />
           </section>
 
@@ -275,7 +244,7 @@ const NewPageWrapper: React.FC<Props> = ({
             <OriginsBar
               items={origins}
               activeId={activeOrigenId}
-              basePath="/explorar"
+              basePath={basePath}
               paramName="origenId"
               autoScroll
               sticky
@@ -289,33 +258,33 @@ const NewPageWrapper: React.FC<Props> = ({
            <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <h2 className="text-white text-lg font-black uppercase italic">
-                  {discoveryMode
-                    ? "Descubre personajes"
-                    : "Personajes disponibles"}
+                  {cosplayOnly
+                    ? discoveryMode ? "Descubre Cosplays" : "Personajes con Cosplays"
+                    : discoveryMode ? "Descubre personajes" : "Personajes disponibles"}
                 </h2>
 
                 <p className="text-zinc-500 text-xs mt-2">
                   {discoveryMode
-                    ? "Una selección diferente cada día."
+                    ? (cosplayOnly ? "Una selección Cosplay diferente cada día." : "Una selección diferente cada día.")
                     : countDescription}
                 </p>
               </div>
 
               {discoveryMode && (
                 <a
-                  href="/explorar?todos=1"
+                  href={`${basePath}?todos=1`}
                   className="inline-flex items-center justify-center rounded-full border border-[#00eeff]/50 px-5 py-3 text-xs font-black uppercase tracking-widest text-[#00eeff] hover:bg-[#00eeff]/10 transition whitespace-nowrap"
                 >
-                  Ver todos los personajes →
+                  {cosplayOnly ? "Ver todos los Cosplays →" : "Ver todos los personajes →"}
                 </a>
               )}
             </div>
 
             {pageCategories.length > 0 ? (
-              <CategoriesMini data={pageCategories} />
+              <CategoriesMini data={pageCategories} cosplayOnly={cosplayOnly} />
             ) : (
               <div className="text-center py-20 text-zinc-600 uppercase font-black">
-                No hay personajes vinculados aún
+                {cosplayOnly ? "No hay productos Cosplay para esta selección" : "No hay personajes vinculados aún"}
               </div>
             )}
           </section>

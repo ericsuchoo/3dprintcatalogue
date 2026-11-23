@@ -25,7 +25,7 @@ type PanelPosition = {
 
 const FAVORITES_KEY = "favorite_characters";
 
-export const CharacterSearchD1: React.FC = () => {
+export const CharacterSearchD1: React.FC<{ cosplayOnly?: boolean }> = ({ cosplayOnly = false }) => {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<CharacterItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -240,7 +240,7 @@ export const CharacterSearchD1: React.FC = () => {
     const timer = window.setTimeout(async () => {
       try {
         const response = await fetch(
-          `/api/buscar-personajes?q=${encodeURIComponent(q)}`,
+          `/api/buscar-personajes?q=${encodeURIComponent(q)}${cosplayOnly ? "&tipoProducto=cosplay" : ""}`,
           {
             signal: controller.signal,
             headers: {
@@ -284,7 +284,7 @@ export const CharacterSearchD1: React.FC = () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, cosplayOnly]);
 
   /* =========================================
      FAVORITOS
@@ -488,7 +488,8 @@ export const CharacterSearchD1: React.FC = () => {
                       )}` +
                       `&characterName=${encodeURIComponent(
                         item.name
-                      )}`;
+                      )}` +
+                      (cosplayOnly ? "&tipoProducto=cosplay" : "");
 
                     return (
                       <article
@@ -668,8 +669,9 @@ export const CharacterSearchD1: React.FC = () => {
           </div>
 
           <p className="text-white/40 text-[11px] mt-2">
-            Selecciona un personaje para explorar sus
-            modelos.
+            {cosplayOnly
+              ? "Solo personajes con productos Cosplay disponibles."
+              : "Selecciona un personaje para explorar sus modelos."}
           </p>
         </div>
       </div>
