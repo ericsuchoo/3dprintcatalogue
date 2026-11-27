@@ -112,20 +112,6 @@ interface Props {
 
 }
 
-function normalizeText(value: string) {
-
-  return value
-
-    .toLowerCase()
-
-    .trim()
-
-    .normalize("NFD")
-
-    .replace(/[\u0300-\u036f]/g, "");
-
-}
-
 function resolvePriceMode(product: ProductLiteD1) {
 
   if (product.priceMode) return product.priceMode;
@@ -284,10 +270,6 @@ export const Main: React.FC<Props> = ({
     },
 
   ]);
-
-  const filterTitleClass =
-
-    "inline-block pb-2 border-b-2 border-[#00eeff] text-[11px] uppercase tracking-[0.18em] text-zinc-200 font-black shadow-[0_8px_18px_rgba(0,238,255,0.16)]";
 
   /*
 
@@ -850,118 +832,6 @@ export const Main: React.FC<Props> = ({
     } finally {
 
       setShareListLoading(false);
-
-    }
-
-  };
-
-  const setProductFilter = (filter: ProductFilterD1) => {
-
-    const currentPersonajeId =
-
-      data.pagination?.personajeId ?? null;
-
-    const currentUniversoId =
-
-      data.pagination?.universoId ?? null;
-
-    const currentProveedorId =
-
-      data.pagination?.proveedorId ?? null;
-
-    const currentSort =
-
-      data.pagination?.sort ?? "newest";
-
-    if (filter.type === "personaje") {
-
-      const nextValue =
-
-        currentPersonajeId === filter.value
-
-          ? null
-
-          : filter.value;
-
-      window.location.href = buildUrl({
-
-        personajeId: nextValue,
-
-        page: 1,
-
-      });
-
-      return;
-
-    }
-
-    if (filter.type === "universo") {
-
-      const nextValue =
-
-        currentUniversoId === filter.value
-
-          ? null
-
-          : filter.value;
-
-      window.location.href = buildUrl({
-
-        universoId: nextValue,
-
-        page: 1,
-
-      });
-
-      return;
-
-    }
-
-    if (filter.type === "proveedor") {
-
-      const nextValue =
-
-        currentProveedorId === filter.value
-
-          ? null
-
-          : filter.value;
-
-      window.location.href = buildUrl({
-
-        proveedorId: nextValue,
-
-        page: 1,
-
-      });
-
-      return;
-
-    }
-
-    if (
-
-      filter.type === "price" ||
-
-      filter.type === "popularity"
-
-    ) {
-
-      const nextSort =
-
-        currentSort === filter.value
-
-          ? "newest"
-
-          : filter.value;
-
-      window.location.href = buildUrl({
-
-        sort: nextSort,
-
-        page: 1,
-
-      });
 
     }
 

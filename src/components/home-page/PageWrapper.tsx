@@ -39,7 +39,6 @@ const HomePageWrapper: React.FC<Props> = ({
   meta,
   categories,
   origins = [],
-  characters = [],
 }) => {
   return (
     <ContextWrapper>
