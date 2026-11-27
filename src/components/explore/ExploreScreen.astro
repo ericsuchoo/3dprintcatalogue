@@ -124,11 +124,11 @@ if (!db) {
       FROM etiquetas
       WHERE tipo_etiqueta = 'origen'
       ${cosplayOnly ? `AND id_etiqueta IN (
-        SELECT pe.id_etiqueta FROM (
+        SELECT pe.id_etiqueta FROM personajes_etiquetas pe
+        WHERE pe.id_personaje IN (
           SELECT DISTINCT pr.id_personaje FROM productos pr INDEXED BY idx_store_cosplay_character_v4
           WHERE NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL
-        ) eligible
-        CROSS JOIN personajes_etiquetas pe ON pe.id_personaje = eligible.id_personaje
+        )
       )` : ""}
       ORDER BY nombre_etiqueta ASC
     `)

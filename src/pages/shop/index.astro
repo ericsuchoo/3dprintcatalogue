@@ -400,8 +400,14 @@ if (db) {
         .prepare(`
           SELECT id_universo, nombre_universo
           FROM universos
+          ${resolvedPersonajeId ? `WHERE id_universo IN (
+            SELECT p.id_universo FROM productos p WHERE p.id_personaje = ?
+            ${tipoProducto === "cosplay" ? "AND NULLIF(TRIM(p.tipo_cosplay), '') IS NOT NULL" : tipoProducto === "figura" ? "AND NULLIF(TRIM(p.tipo_cosplay), '') IS NULL" : ""}
+            ${proveedorId ? "AND p.id_proveedor = ?" : ""}
+          )` : ""}
           ORDER BY nombre_universo ASC
         `)
+        .bind(...(resolvedPersonajeId ? [resolvedPersonajeId, ...(proveedorId ? [proveedorId] : [])] : []))
         .all(),
 
       db

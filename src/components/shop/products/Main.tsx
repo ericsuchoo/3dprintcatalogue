@@ -187,7 +187,12 @@ export const Main: React.FC<Props> = ({
       setEtiquetasLoading(true);
       setEtiquetasError(false);
       try {
-        const response = await fetch("/api/shop/etiquetas", {
+        const filters = new URLSearchParams();
+        for (const key of ["personajeId", "universoId", "proveedorId", "tipoProducto"] as const) {
+          const value = data.pagination?.[key];
+          if (value) filters.set(key, value);
+        }
+        const response = await fetch(`/api/shop/etiquetas?${filters}`, {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error("No se pudieron cargar etiquetas");
@@ -1401,7 +1406,8 @@ export const Main: React.FC<Props> = ({
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <select
                   aria-label="Filtrar por universo"
-                  value={data.initialUniversoId ?? ""}
+                  value={data.pagination?.personajeId && data.categories?.length === 1 ? String(data.categories[0].slug) : data.initialUniversoId ?? ""}
+                  disabled={Boolean(data.pagination?.personajeId && data.categories?.length === 1 && (!data.initialUniversoId || String(data.categories[0].slug) === data.initialUniversoId))}
                   onChange={(event) =>
                     window.location.assign(
                       buildUrl({ universoId: event.target.value || null, etiquetaId: null, page: 1 })

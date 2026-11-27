@@ -21,13 +21,29 @@ export const GET: APIRoute = async ({ locals, request }) => {
   }
 
   try {
-    const result = await publicRead<any>(new URL(request.url).origin, ["shop-tags"], () => db.prepare(`
-      SELECT
-        id_etiqueta,
-        nombre_etiqueta
-      FROM etiquetas
+    const url = new URL(request.url);
+    const clauses: string[] = [];
+    const params: number[] = [];
+    for (const [key, column] of [["personajeId", "id_personaje"], ["universoId", "id_universo"], ["proveedorId", "id_proveedor"]]) {
+      const raw = url.searchParams.get(key);
+      if (raw === null) continue;
+      const id = Number(raw);
+      if (!Number.isSafeInteger(id) || id <= 0) return new Response("Invalid filter", { status: 400 });
+      clauses.push(`p.${column} = ?`); params.push(id);
+    }
+    const mode = url.searchParams.get("tipoProducto");
+    if (mode === "cosplay" || mode === "figura") clauses.push(`NULLIF(TRIM(p.tipo_cosplay), '') IS ${mode === "cosplay" ? "NOT " : ""}NULL`);
+    const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+    const result = await publicRead<any>(url.origin, ["shop-tags-v42", where, params], () => db.prepare(`
+      ${clauses.length ? `WITH eligible AS MATERIALIZED (SELECT p.id_producto, p.id_personaje FROM productos p ${where})` : ""}
+      SELECT id_etiqueta, nombre_etiqueta FROM etiquetas
+      ${clauses.length ? `WHERE id_etiqueta IN (
+        SELECT pe.id_etiqueta FROM personajes_etiquetas pe WHERE pe.id_personaje IN (SELECT id_personaje FROM eligible)
+        UNION
+        SELECT pe.id_etiqueta FROM productos_etiquetas pe WHERE pe.id_producto IN (SELECT id_producto FROM eligible)
+      )` : ""}
       ORDER BY nombre_etiqueta ASC, id_etiqueta ASC
-    `).all());
+    `).bind(...params).all());
 
     const etiquetas = (
       (result.results || []) as EtiquetaRow[]
@@ -42,7 +58,7 @@ export const GET: APIRoute = async ({ locals, request }) => {
         status: 200,
         headers: {
           "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "public, max-age=300",
+          "Cache-Control": "public, max-age=60",
         },
       }
     );
