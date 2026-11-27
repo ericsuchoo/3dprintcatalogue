@@ -1,5 +1,6 @@
 
 ---
+import { loadCosplayExplore } from "../../lib/cosplay-explore";
 import { publicRead } from "../../lib/public-read-cache";
 import { measuredD1 } from "../../lib/d1-metrics";
 import Layout from "../../layouts/Layout.astro";
@@ -113,6 +114,16 @@ const clearFilterHref =
 
 if (!db) {
   console.warn("[explorar] DB binding no disponible.");
+} else if (cosplayOnly) {
+  const result = await loadCosplayExplore(db, Astro.url.origin, universoId, origenId, discoveryMode, requestedPage, ITEMS_PER_PAGE, DISCOVERY_ITEMS);
+  origins = result.origins;
+  universos = result.universos;
+  totalCharacters = result.totalCharacters;
+  totalPages = result.totalPages;
+  currentPage = result.currentPage;
+  universoNombre = universos.find(u => u.id === universoId)?.title ?? null;
+  origenNombre = origins.find(o => o.id === origenId)?.label ?? null;
+  categories = result.personajes.map(p => ({meta: {id_personaje: p.id_personaje, title: p.nombre_personaje, slug: slugify(p.nombre_personaje), gallery: p.img_personaje ? [{url: p.img_personaje}] : []}, productsCount: p.productsCount}));
 } else {
   /* ========================= */
   /* ORIGENES                  */
