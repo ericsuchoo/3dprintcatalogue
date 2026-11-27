@@ -234,17 +234,15 @@ if (proveedorId) {
 if (etiquetaId !== null) {
   whereClauses.push(`
     (
-      EXISTS (
-        SELECT 1
+      p.id_producto IN (
+        SELECT pr.id_producto
         FROM personajes_etiquetas pe
+        JOIN productos pr ON pr.id_personaje = pe.id_personaje
         WHERE pe.id_etiqueta = ?
-          AND pe.id_personaje = p.id_personaje
-      )
-      OR EXISTS (
-        SELECT 1
+        UNION
+        SELECT pte.id_producto
         FROM productos_etiquetas pte
         WHERE pte.id_etiqueta = ?
-          AND pte.id_producto = p.id_producto
       )
     )
   `);

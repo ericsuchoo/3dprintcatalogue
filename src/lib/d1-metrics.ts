@@ -6,11 +6,22 @@ export function measuredD1<T>(db: T, route: string): T {
     return new Proxy(stmt, { get(target, key) {
       if (key === 'bind') return (...args: any[]) => wrap(target.bind(...args), query);
       if (key === 'all' || key === 'run' || key === 'first' || key === 'raw') return async (...args: any[]) => {
-        const result = await target[key](...args);
-        const meta = (key === 'all' || key === 'run') ? result?.meta : undefined;
+        const result = key === 'first'
+          ? await target.all()
+          : await target[key](...args);
+        const meta = (key === 'all' || key === 'run' || key === 'first') ? result?.meta : undefined;
         console.log(JSON.stringify({event:'store_d1_metrics', route, query, operation:key,
           rows_read: Number.isFinite(meta?.rows_read) ? meta.rows_read : null,
           rows_written: Number.isFinite(meta?.rows_written) ? meta.rows_written : null}));
+        if (key === 'first') {
+          const row = result?.results?.[0];
+          if (!row) return null;
+          if (!args.length) return row;
+          if (!Object.prototype.hasOwnProperty.call(row, args[0])) {
+            throw new Error(`D1_COLUMN_NOTFOUND: ${args[0]}`);
+          }
+          return row[args[0]];
+        }
         return result;
       };
       const value = Reflect.get(target,key,target);
