@@ -18,7 +18,7 @@ type EtiquetaRow = {
   tipo_etiqueta: string;
 };
 
-const etiquetasRes = await publicRead<any>(Astro.url.origin, ["home-origins"], () => db
+const etiquetasRes = await publicRead<any>(Astro.url.origin, ["navigation-origins", false], () => db
   .prepare(`
     SELECT id_etiqueta, nombre_etiqueta, tipo_etiqueta
     FROM etiquetas

@@ -118,16 +118,15 @@ if (!db) {
   /* ORIGENES                  */
   /* ========================= */
 
-  const origenesRes = await publicRead<any>(Astro.url.origin, ["explore-origins", cosplayOnly], () => db
+  const origenesRes = await publicRead<any>(Astro.url.origin, ["navigation-origins", cosplayOnly], () => db
     .prepare(`
-      SELECT id_etiqueta, nombre_etiqueta
+      SELECT id_etiqueta, nombre_etiqueta, tipo_etiqueta
       FROM etiquetas
       WHERE tipo_etiqueta = 'origen'
-      ${cosplayOnly ? `AND EXISTS (
-        SELECT 1 FROM personajes_etiquetas pe
-        JOIN productos pr ON pr.id_personaje = pe.id_personaje
-        WHERE pe.id_etiqueta = etiquetas.id_etiqueta
-          AND NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL
+      ${cosplayOnly ? `AND id_etiqueta IN (
+        SELECT pe.id_etiqueta FROM productos pr
+        JOIN personajes_etiquetas pe ON pe.id_personaje = pr.id_personaje
+        WHERE NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL
       )` : ""}
       ORDER BY nombre_etiqueta ASC
     `)
@@ -148,11 +147,10 @@ if (!db) {
     .prepare(`
       SELECT id_universo, nombre_universo, img_universo
       FROM universos u
-      ${cosplayOnly ? `WHERE EXISTS (
-        SELECT 1 FROM personajes pc
-        JOIN productos pr ON pr.id_personaje = pc.id_personaje
-        WHERE pc.id_universo = u.id_universo
-          AND NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL
+      ${cosplayOnly ? `WHERE u.id_universo IN (
+        SELECT pc.id_universo FROM productos pr
+        JOIN personajes pc ON pc.id_personaje = pr.id_personaje
+        WHERE NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL
       )` : ""}
       ORDER BY nombre_universo ASC
     `)
@@ -323,14 +321,13 @@ if (!db) {
      * No ejecutamos el conteo global.
      */
 
-    const bounds = await db
+    const bounds = await publicRead<any>(Astro.url.origin, ["character-bounds"], () => db
       .prepare(`
         SELECT
-          MIN(id_personaje) AS min_id,
-          MAX(id_personaje) AS max_id
-        FROM personajes
+          (SELECT id_personaje FROM personajes ORDER BY id_personaje ASC LIMIT 1) AS min_id,
+          (SELECT id_personaje FROM personajes ORDER BY id_personaje DESC LIMIT 1) AS max_id
       `)
-      .first();
+      .first());
 
     const minId = Number((bounds as any)?.min_id || 0);
     const maxId = Number((bounds as any)?.max_id || 0);
@@ -350,21 +347,21 @@ if (!db) {
           SELECT p.id_personaje, p.nombre_personaje, p.id_universo
           FROM personajes p
           WHERE p.id_personaje ${comparison} ?
-            AND EXISTS (
-              SELECT 1 FROM productos pr
-              WHERE pr.id_personaje = p.id_personaje
-                AND NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL
+            AND p.id_personaje IN (
+              SELECT DISTINCT pr.id_personaje FROM productos pr
+              WHERE NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL
+                AND pr.id_personaje ${comparison} ?
             )
           ORDER BY p.id_personaje ASC
           LIMIT ?
         `);
 
-        const first = await db.prepare(queryEligible(">=")).bind(startId, DISCOVERY_ITEMS).all();
+        const first = await db.prepare(queryEligible(">=")).bind(startId, startId, DISCOVERY_ITEMS).all();
         personajes = (first?.results || []) as PersonajeRow[];
 
         if (personajes.length < DISCOVERY_ITEMS) {
           const wrap = await db.prepare(queryEligible("<"))
-            .bind(startId, DISCOVERY_ITEMS - personajes.length).all();
+            .bind(startId, startId, DISCOVERY_ITEMS - personajes.length).all();
           personajes.push(...((wrap?.results || []) as PersonajeRow[]));
         }
       } else {

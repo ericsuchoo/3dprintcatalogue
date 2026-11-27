@@ -229,13 +229,17 @@ export const GET: APIRoute = async ({
       // Cache only the public name index, never galleries or user state.
       // Preserve the original binary SQL ordering and literal LIKE semantics.
       const index = await publicRead<CharacterRow[]>(url.origin, ["search-index", cosplayOnly], async () => {
-        const res = await db.prepare(`
-          SELECT p.id_personaje, p.nombre_personaje, u.nombre_universo
-          FROM personajes p LEFT JOIN universos u ON u.id_universo = p.id_universo
-          WHERE 1=1 ${cosplayWhere}
-          ORDER BY p.nombre_personaje ASC, p.id_personaje ASC
-        `).all();
-        return (res.results || []) as CharacterRow[];
+        const [res, universes] = await Promise.all([
+          db.prepare(`
+            SELECT p.id_personaje, p.nombre_personaje, p.id_universo
+            FROM personajes p
+            WHERE 1=1 ${cosplayWhere}
+            ORDER BY p.nombre_personaje ASC, p.id_personaje ASC
+          `).all(),
+          db.prepare("SELECT id_universo, nombre_universo FROM universos").all(),
+        ]);
+        const names = new Map((universes.results || []).map((u: any) => [String(u.id_universo), u.nombre_universo]));
+        return (res.results || []).map((p: any) => ({...p, nombre_universo: p.id_universo == null ? null : names.get(String(p.id_universo)) ?? null, img_personaje: null})) as CharacterRow[];
       });
       const needle = asciiFold(query);
       const ids = index.filter(row =>
