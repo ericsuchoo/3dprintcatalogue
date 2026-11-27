@@ -14,6 +14,7 @@ type ProductoRow = {
   id_universo?: number | null;
   id_proveedor?: number | null;
   nombre_etiqueta?: string | null;
+  tipo_cosplay?: string | null;
 };
 
 type PersonajeRow = {
@@ -285,7 +286,7 @@ const orderSql = `
    5. CONTEO DE PRODUCTOS
 ========================================= */
 
-if (db) {
+if (db && !resolvedPersonajeId) {
   const countSql = `
     SELECT COUNT(*) AS total
     FROM productos p
@@ -326,7 +327,7 @@ if (db) {
       SELECT p.* FROM productos p
       ${whereSql}
       ${orderSql}
-      LIMIT ? OFFSET ?
+      ${resolvedPersonajeId ? "" : "LIMIT ? OFFSET ?"}
     )
     SELECT
       p.id_producto,
@@ -336,6 +337,7 @@ if (db) {
       p.id_personaje,
       p.id_universo,
       p.id_proveedor,
+      p.tipo_cosplay,
 
       (
         SELECT e.nombre_etiqueta
@@ -365,8 +367,7 @@ if (db) {
 
   const params = [
     ...whereParams,
-    ITEMS_PER_PAGE,
-    offset,
+    ...(resolvedPersonajeId ? [] : [ITEMS_PER_PAGE, offset]),
   ];
 
   const res = await db
@@ -375,6 +376,7 @@ if (db) {
     .all();
 
   productos = (res?.results || []) as ProductoRow[];
+  if (resolvedPersonajeId) totalProducts = productos.length;
   if (etiquetaId) {
   console.info("[shop:diagnostico-etiqueta]", {
     etiquetaId,
@@ -492,6 +494,7 @@ const data = {
       `Producto ${pr.id_producto}`,
 
     subtitle: pr.subtitulo ?? "",
+    searchTerms: pr.tipo_cosplay ?? "",
 
     // Datos completos reservados para la ficha.
     description: "",
@@ -569,8 +572,8 @@ const data = {
       : null,
 
   pagination: {
-    currentPage,
-    totalPages,
+    currentPage: resolvedPersonajeId ? 1 : currentPage,
+    totalPages: resolvedPersonajeId ? Math.max(1, Math.ceil(totalProducts / ITEMS_PER_PAGE)) : totalPages,
     totalProducts,
     itemsPerPage: ITEMS_PER_PAGE,
     pageCount: productos.length,

@@ -153,6 +153,10 @@ export const Main: React.FC<Props> = ({
 }) => {
 
   const { favorites } = useFavorites();
+  const characterMode = !favoritesOnly && Boolean(data.pagination?.personajeId || data.initialPersonajeId);
+  const [modelQuery, setModelQuery] = useState("");
+  const [modelPage, setModelPage] = useState(1);
+  const normalizeModel = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -167,7 +171,7 @@ export const Main: React.FC<Props> = ({
   const [etiquetasRetry, setEtiquetasRetry] = useState(0);
 
   useEffect(() => {
-    if ((!etiquetasOpen && !data.pagination?.etiquetaId) || etiquetasLoaded) return;
+    if (characterMode || (!etiquetasOpen && !data.pagination?.etiquetaId) || etiquetasLoaded) return;
     const controller = new AbortController();
     const load = async () => {
       setEtiquetasLoading(true);
@@ -194,7 +198,7 @@ export const Main: React.FC<Props> = ({
     };
     void load();
     return () => controller.abort();
-  }, [etiquetasOpen, etiquetasLoaded, etiquetasRetry, data.pagination?.etiquetaId]);
+  }, [characterMode, etiquetasOpen, etiquetasLoaded, etiquetasRetry, data.pagination?.etiquetaId]);
 
   useEffect(() => {
     if (!etiquetasOpen) return;
@@ -567,11 +571,16 @@ export const Main: React.FC<Props> = ({
 
       }
 
+      if (characterMode) {
+        const terms = normalizeModel(modelQuery).trim().split(/\s+/).filter(Boolean);
+        const searchable = normalizeModel([p.title, p.subtitle, p.tagLabel, (p as ProductLiteD1 & { searchTerms?: string }).searchTerms].filter(Boolean).join(" "));
+        return terms.every((term) => searchable.includes(term));
+      }
       return true;
 
     });
 
-  }, [data.products, favorites, favoritesOnly]);
+  }, [data.products, favorites, favoritesOnly, characterMode, modelQuery]);
 
   const quotableVisibleProducts = useMemo(() => {
 
@@ -839,15 +848,15 @@ export const Main: React.FC<Props> = ({
 
   const currentPage =
 
-    data.pagination?.currentPage || 1;
+    characterMode ? Math.min(modelPage, Math.max(1, Math.ceil(filteredProducts.length / 32))) : data.pagination?.currentPage || 1;
 
-  const totalPages = favoritesOnly
+  const totalPages = characterMode ? Math.max(1, Math.ceil(filteredProducts.length / 32)) : favoritesOnly
 
     ? 1
 
     : data.pagination?.totalPages || 1;
 
-  const totalProducts = favoritesOnly
+  const totalProducts = characterMode || favoritesOnly
 
     ? filteredProducts.length
 
@@ -855,7 +864,7 @@ export const Main: React.FC<Props> = ({
 
       filteredProducts.length;
 
-  const itemsPerPage = favoritesOnly
+  const itemsPerPage = characterMode ? 32 : favoritesOnly
 
     ? filteredProducts.length || 1
 
@@ -863,7 +872,7 @@ export const Main: React.FC<Props> = ({
 
       filteredProducts.length;
 
-  const pageCount = favoritesOnly
+  const pageCount = characterMode ? Math.min(32, Math.max(0, filteredProducts.length - (currentPage - 1) * 32)) : favoritesOnly
 
     ? filteredProducts.length
 
@@ -893,9 +902,11 @@ export const Main: React.FC<Props> = ({
 
         );
 
-  const buildPageHref = (page: number) =>
-
-    buildUrl({ page });
+  const buildPageHref = (page: number) => characterMode ? "#" : buildUrl({ page });
+  const visibleProducts = characterMode ? filteredProducts.slice((currentPage - 1) * 32, currentPage * 32) : filteredProducts;
+  const localPageClick = (event: React.MouseEvent<HTMLAnchorElement>, page: number) => {
+    if (characterMode) { event.preventDefault(); setModelPage(Math.max(1, Math.min(totalPages, page))); }
+  };
 
   const getVisiblePages = () => {
 
@@ -1264,14 +1275,21 @@ export const Main: React.FC<Props> = ({
 
             <div className="mb-5">
 
-              <CharacterSearchD1 cosplayOnly={data.pagination?.tipoProducto === "cosplay"} />
+              {characterMode ? (
+                <section className="rounded-2xl border border-white/10 bg-[#0f0f0f] p-3 sm:p-4">
+                  <label htmlFor="character-model-search" className="mb-2 block text-xs font-bold uppercase tracking-wider text-zinc-400">Buscar modelos del personaje</label>
+                  <input id="character-model-search" type="search" value={modelQuery} onChange={(event) => { setModelQuery(event.target.value); setModelPage(1); }} placeholder="Nombre, variante, casco, cowboy..." className="w-full rounded-xl border border-white/20 bg-black px-4 py-3 text-sm text-white outline-none focus:border-[#00eeff]" />
+                  <p className="mt-2 text-xs text-zinc-400">{filteredProducts.length} de {data.products.length} modelos{data.categories?.length === 1 ? ` · ${data.categories[0].title}` : ""}</p>
+                  {(data.initialUniversoId || data.initialProveedorId || data.pagination?.etiquetaId) && <a className="mt-2 inline-block text-xs text-[#00eeff]" href={buildUrl({ universoId: null, proveedorId: null, etiquetaId: null, page: 1 })}>Ver todos los modelos del personaje</a>}
+                </section>
+              ) : <CharacterSearchD1 cosplayOnly={data.pagination?.tipoProducto === "cosplay"} />}
 
             </div>
 
           )}
 
 {/* FILTROS COMPACTOS: UNIVERSOS Y FRANQUICIAS / CATEGORIAS */}
-          {!favoritesOnly && (
+          {!favoritesOnly && (!characterMode || (data.categories?.length ?? 0) > 1) && (
             <section className="mb-4 rounded-2xl border border-white/10 bg-[#0f0f0f] p-3 sm:p-4">
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <select
@@ -1293,7 +1311,7 @@ export const Main: React.FC<Props> = ({
                   ))}
                 </select>
 
-                <div ref={etiquetasMenuRef} className="relative min-w-0 flex-1 sm:flex-none sm:w-48">
+                {!characterMode && <div ref={etiquetasMenuRef} className="relative min-w-0 flex-1 sm:flex-none sm:w-48">
                   <button
                     type="button"
                     aria-expanded={etiquetasOpen}
@@ -1353,7 +1371,7 @@ export const Main: React.FC<Props> = ({
                       )}
                     </div>
                   )}
-                </div>
+                </div>}
 
                 {(data.initialUniversoId || data.initialProveedorId || data.pagination?.etiquetaId) && (
                   <button
@@ -1414,7 +1432,7 @@ export const Main: React.FC<Props> = ({
 
             <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
 
-              {filteredProducts.map((product, index) => (
+              {visibleProducts.map((product, index) => (
 
                 <ProductCard
 
@@ -1449,6 +1467,7 @@ export const Main: React.FC<Props> = ({
 
                 }
 
+                onClick={(event) => localPageClick(event, currentPage - 1)}
                 className={`px-4 py-2 rounded-full border text-[11px] md:text-sm uppercase tracking-[0.18em] font-bold transition ${
 
                   currentPage === 1
@@ -1476,6 +1495,7 @@ export const Main: React.FC<Props> = ({
                     key={page}
 
                     href={buildPageHref(page)}
+                    onClick={(event) => localPageClick(event, page)}
 
                     aria-current={isActive ? "page" : undefined}
 
@@ -1511,6 +1531,7 @@ export const Main: React.FC<Props> = ({
 
                 }
 
+                onClick={(event) => localPageClick(event, currentPage + 1)}
                 className={`px-4 py-2 rounded-full border text-[11px] md:text-sm uppercase tracking-[0.18em] font-bold transition ${
 
                   currentPage === totalPages
