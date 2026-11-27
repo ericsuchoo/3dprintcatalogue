@@ -1,5 +1,5 @@
 // Short-lived, bounded, per-isolate cache for public catalogue data only.
-const entries = new Map<string, { expires: number; value: Promise<unknown> }>();
+const entries = new Map<string, { expires: number; value: unknown }>();
 const TTL = 60_000;
 const MAX = 256;
 export async function publicRead<T>(scope: string, key: unknown[], load: () => Promise<T>): Promise<T> {
@@ -8,16 +8,17 @@ export async function publicRead<T>(scope: string, key: unknown[], load: () => P
   const existing = entries.get(id);
   if (existing && existing.expires > now) {
     console.log(JSON.stringify({event: 'store_public_cache', scope, kind: key[0], hit: true}));
-    return existing.value as Promise<T>;
+    return existing.value as T;
   }
   if (existing) entries.delete(id);
-  while (entries.size >= MAX) entries.delete(entries.keys().next().value!);
-  const value = Promise.resolve().then(load);
-  entries.set(id, {expires: now + TTL, value});
-  try { return await value; } catch (error) {
-    if (entries.get(id)?.value === value) entries.delete(id);
-    throw error;
+  // Never share pending promises or request-owned I/O across Worker requests.
+  // Concurrent misses load independently; only successful resolved data is cached.
+  const value = await load();
+  if (!entries.has(id)) {
+    while (entries.size >= MAX) entries.delete(entries.keys().next().value!);
   }
+  entries.set(id, {expires: Date.now() + TTL, value});
+  return value;
 }
 // SQLite default LIKE folds ASCII only; non-ASCII remains case-sensitive.
 export function asciiFold(value: string): string {
