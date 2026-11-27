@@ -1,3 +1,4 @@
+import { publicRead } from "../../../lib/public-read-cache";
 import { measuredD1 } from "../../../lib/d1-metrics";
 
 import type { APIRoute } from "astro";
@@ -9,7 +10,7 @@ type EtiquetaRow = {
   nombre_etiqueta: string;
 };
 
-export const GET: APIRoute = async ({ locals }) => {
+export const GET: APIRoute = async ({ locals, request }) => {
   const db = measuredD1((locals as any).runtime?.env?.DB, "src/pages/api/shop/etiquetas.ts");
 
   if (!db) {
@@ -20,13 +21,13 @@ export const GET: APIRoute = async ({ locals }) => {
   }
 
   try {
-    const result = await db.prepare(`
+    const result = await publicRead<any>(new URL(request.url).origin, ["shop-tags"], () => db.prepare(`
       SELECT
         id_etiqueta,
         nombre_etiqueta
       FROM etiquetas
       ORDER BY nombre_etiqueta ASC, id_etiqueta ASC
-    `).all();
+    `).all());
 
     const etiquetas = (
       (result.results || []) as EtiquetaRow[]

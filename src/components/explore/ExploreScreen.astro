@@ -1,5 +1,6 @@
 
 ---
+import { publicRead } from "../../lib/public-read-cache";
 import { measuredD1 } from "../../lib/d1-metrics";
 import Layout from "../../layouts/Layout.astro";
 import NewPageWrapper from "../home-page/PageWrapperfil";
@@ -117,7 +118,7 @@ if (!db) {
   /* ORIGENES                  */
   /* ========================= */
 
-  const origenesRes = await db
+  const origenesRes = await publicRead<any>(Astro.url.origin, ["explore-origins", cosplayOnly], () => db
     .prepare(`
       SELECT id_etiqueta, nombre_etiqueta
       FROM etiquetas
@@ -130,7 +131,7 @@ if (!db) {
       )` : ""}
       ORDER BY nombre_etiqueta ASC
     `)
-    .all();
+    .all());
 
   const origenRows = (origenesRes?.results || []) as EtiquetaRow[];
 
@@ -143,7 +144,7 @@ if (!db) {
   /* UNIVERSOS                 */
   /* ========================= */
 
-  const universosRes = await db
+  const universosRes = await publicRead<any>(Astro.url.origin, ["explore-universes", cosplayOnly], () => db
     .prepare(`
       SELECT id_universo, nombre_universo, img_universo
       FROM universos u
@@ -155,7 +156,7 @@ if (!db) {
       )` : ""}
       ORDER BY nombre_universo ASC
     `)
-    .all();
+    .all());
 
   const universosRows = (universosRes?.results || []) as UniversoRow[];
 
@@ -246,9 +247,9 @@ if (!db) {
       ${whereSql}
     `;
 
-    const countRes = params.length
-      ? await db.prepare(countSql).bind(...params).first()
-      : await db.prepare(countSql).first();
+    const countRes = await publicRead<any>(Astro.url.origin, ["explore-count", countSql, params], () => params.length
+      ? db.prepare(countSql).bind(...params).first()
+      : db.prepare(countSql).first());
 
     totalCharacters = Number((countRes as any)?.total || 0);
 

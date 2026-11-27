@@ -1,5 +1,6 @@
 
 ---
+import { publicRead } from "../../lib/public-read-cache";
 import { measuredD1 } from "../../lib/d1-metrics";
 import Layout from "../../layouts/Layout.astro";
 import ProductsPageWrapper from "../../components/shop/products/PageWrapper";
@@ -291,10 +292,10 @@ if (db) {
     ${whereSql}
   `;
 
-  const countRes = await db
+  const countRes = await publicRead<any>(Astro.url.origin, ["shop-count", countSql, whereParams], () => db
     .prepare(countSql)
     .bind(...whereParams)
-    .first();
+    .first());
 
   totalProducts = Number(
     (countRes as { total?: number } | null)?.total ?? 0

@@ -1,4 +1,5 @@
 ---
+import { publicRead } from "../lib/public-read-cache";
 import { measuredD1 } from "../lib/d1-metrics";
 // src/pages/index.astro
 import Layout from "../layouts/Layout.astro";
@@ -17,7 +18,7 @@ type EtiquetaRow = {
   tipo_etiqueta: string;
 };
 
-const etiquetasRes = await db
+const etiquetasRes = await publicRead<any>(Astro.url.origin, ["home-origins"], () => db
   .prepare(`
     SELECT id_etiqueta, nombre_etiqueta, tipo_etiqueta
     FROM etiquetas
@@ -25,7 +26,7 @@ const etiquetasRes = await db
     ORDER BY nombre_etiqueta ASC
   `)
   .bind("origen")
-  .all();
+  .all());
 
 const etiquetas = etiquetasRes as { results: EtiquetaRow[] };
 
@@ -44,7 +45,7 @@ type UniversoCardRow = {
   personajesCount: number;
 };
 
-const universosAggRes = await db
+const universosAggRes = await publicRead<any>(Astro.url.origin, ["home-universes"], () => db
   .prepare(`
     SELECT
       u.id_universo,
@@ -57,7 +58,7 @@ const universosAggRes = await db
     GROUP BY u.id_universo
     ORDER BY u.nombre_universo ASC
   `)
-  .all();
+  .all());
 
 const universosAgg = universosAggRes.results as unknown as UniversoCardRow[];
 

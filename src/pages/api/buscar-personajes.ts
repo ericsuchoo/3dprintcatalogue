@@ -1,3 +1,4 @@
+import { publicRead, asciiFold } from "../../lib/public-read-cache";
 import { measuredD1 } from "../../lib/d1-metrics";
 
 import type { APIRoute } from "astro";
@@ -47,18 +48,6 @@ function nextPrefix(value: string): string | null {
   }
 
   return null;
-}
-
-/*
- * Escapa los comodines de LIKE.
- * ESCAPE '\' utiliza una sola barra invertida
- * como carácter de escape en SQLite.
- */
-function escapeLike(value: string): string {
-  return value
-    .replace(/\\/g, "\\\\")
-    .replace(/%/g, "\\%")
-    .replace(/_/g, "\\_");
 }
 
 export const GET: APIRoute = async ({
@@ -237,34 +226,28 @@ export const GET: APIRoute = async ({
      */
 
     if (selected.size < MAX_RESULTS) {
-      const pattern = `%${escapeLike(query)}%`;
-
-      const partialSql = `
-        SELECT
-          ${characterFields}
-
-        FROM personajes p
-
-        LEFT JOIN universos u
-          ON u.id_universo = p.id_universo
-
-        WHERE (
-          p.nombre_personaje LIKE ? ESCAPE '\\'
-          OR u.nombre_universo LIKE ? ESCAPE '\\'
-        )
-        ${cosplayWhere}
-
-        ORDER BY
-          p.nombre_personaje ASC,
-          p.id_personaje ASC
-
-        LIMIT ?
-      `;
-
-      const partialRes = await db
-        .prepare(partialSql)
-        .bind(pattern, pattern, MAX_RESULTS)
-        .all();
+      // Cache only the public name index, never galleries or user state.
+      // Preserve the original binary SQL ordering and literal LIKE semantics.
+      const index = await publicRead<CharacterRow[]>(url.origin, ["search-index", cosplayOnly], async () => {
+        const res = await db.prepare(`
+          SELECT p.id_personaje, p.nombre_personaje, u.nombre_universo
+          FROM personajes p LEFT JOIN universos u ON u.id_universo = p.id_universo
+          WHERE 1=1 ${cosplayWhere}
+          ORDER BY p.nombre_personaje ASC, p.id_personaje ASC
+        `).all();
+        return (res.results || []) as CharacterRow[];
+      });
+      const needle = asciiFold(query);
+      const ids = index.filter(row =>
+        asciiFold(row.nombre_personaje || "").includes(needle) ||
+        asciiFold(row.nombre_universo || "").includes(needle)
+      ).slice(0, MAX_RESULTS).map(row => row.id_personaje);
+      const partialRes = ids.length ? await db.prepare(`
+        SELECT ${characterFields}
+        FROM personajes p LEFT JOIN universos u ON u.id_universo = p.id_universo
+        WHERE p.id_personaje IN (${ids.map(() => "?").join(",")}) ${cosplayWhere}
+        ORDER BY p.nombre_personaje ASC, p.id_personaje ASC
+      `).bind(...ids).all() : {results: []};
 
       const rows =
         (partialRes.results || []) as CharacterRow[];
