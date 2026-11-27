@@ -34,13 +34,15 @@ export const GET: APIRoute = async ({ locals, request }) => {
     const mode = url.searchParams.get("tipoProducto");
     if (mode === "cosplay" || mode === "figura") clauses.push(`NULLIF(TRIM(p.tipo_cosplay), '') IS ${mode === "cosplay" ? "NOT " : ""}NULL`);
     const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-    const result = await publicRead<any>(url.origin, ["shop-tags-v42", where, params], () => db.prepare(`
+    const result = await publicRead<any>(url.origin, ["shop-tags-v5", where, params], () => db.prepare(`
       ${clauses.length ? `WITH eligible AS MATERIALIZED (SELECT p.id_producto, p.id_personaje FROM productos p ${where})` : ""}
       SELECT id_etiqueta, nombre_etiqueta FROM etiquetas
       ${clauses.length ? `WHERE id_etiqueta IN (
-        SELECT pe.id_etiqueta FROM personajes_etiquetas pe WHERE pe.id_personaje IN (SELECT id_personaje FROM eligible)
+        SELECT pe.id_etiqueta FROM (SELECT DISTINCT id_personaje FROM eligible) e
+        CROSS JOIN personajes_etiquetas pe ON pe.id_personaje = e.id_personaje
         UNION
-        SELECT pe.id_etiqueta FROM productos_etiquetas pe WHERE pe.id_producto IN (SELECT id_producto FROM eligible)
+        SELECT pe.id_etiqueta FROM eligible e
+        CROSS JOIN productos_etiquetas pe ON pe.id_producto = e.id_producto
       )` : ""}
       ORDER BY nombre_etiqueta ASC, id_etiqueta ASC
     `).bind(...params).all());

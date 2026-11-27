@@ -69,7 +69,7 @@ export const GET: APIRoute = async ({
   const cosplayOnly = url.searchParams.get("tipoProducto") === "cosplay";
   const cosplayWhere = cosplayOnly
     ? `AND EXISTS (
-        SELECT 1 FROM productos cosplay
+        SELECT 1 FROM productos cosplay INDEXED BY idx_store_cosplay_character_v4
         WHERE cosplay.id_personaje = p.id_personaje
           AND NULLIF(TRIM(cosplay.tipo_cosplay), '') IS NOT NULL
       )`
@@ -117,7 +117,7 @@ export const GET: APIRoute = async ({
 
       ${cosplayOnly ? `COALESCE(
         (SELECT pr.img_producto
-         FROM productos pr
+         FROM productos pr INDEXED BY idx_store_cosplay_character_v4
          WHERE pr.id_personaje = p.id_personaje
            AND NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL
            AND NULLIF(TRIM(pr.img_producto), '') IS NOT NULL
@@ -232,8 +232,10 @@ export const GET: APIRoute = async ({
         const [res, universes] = await Promise.all([
           db.prepare(`
             SELECT p.id_personaje, p.nombre_personaje, p.id_universo
-            FROM personajes p
-            WHERE 1=1 ${cosplayWhere}
+            ${cosplayOnly ? `FROM (
+              SELECT DISTINCT id_personaje FROM productos INDEXED BY idx_store_cosplay_character_v4
+              WHERE NULLIF(TRIM(tipo_cosplay), '') IS NOT NULL
+            ) eligible CROSS JOIN personajes p ON p.id_personaje = eligible.id_personaje` : "FROM personajes p"}
             ORDER BY p.nombre_personaje ASC, p.id_personaje ASC
           `).all(),
           db.prepare("SELECT id_universo, nombre_universo FROM universos").all(),
