@@ -1,3 +1,4 @@
+import { measuredD1 } from "../../lib/d1-metrics";
 
 import type { APIRoute } from "astro";
 
@@ -85,7 +86,7 @@ export const GET: APIRoute = async ({
       )`
     : "";
 
-  const db = (locals as any).runtime?.env?.DB;
+  const db = measuredD1((locals as any).runtime?.env?.DB, "src/pages/api/buscar-personajes.ts");
 
   if (!db) {
     return jsonResponse(

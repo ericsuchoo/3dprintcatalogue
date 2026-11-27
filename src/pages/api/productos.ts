@@ -1,8 +1,9 @@
+import { measuredD1 } from "../../lib/d1-metrics";
 export const prerender = false;
 
 export async function GET({ locals }: any) {
   try {
-    const db = locals?.runtime?.env?.DB;
+    const db = measuredD1(locals?.runtime?.env?.DB, "src/pages/api/productos.ts");
 
     if (!db) {
       return new Response(

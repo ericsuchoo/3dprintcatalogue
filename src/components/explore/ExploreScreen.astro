@@ -1,5 +1,6 @@
 
 ---
+import { measuredD1 } from "../../lib/d1-metrics";
 import Layout from "../../layouts/Layout.astro";
 import NewPageWrapper from "../home-page/PageWrapperfil";
 
@@ -61,7 +62,7 @@ function slugify(s: string) {
     .replace(/--+/g, "-");
 }
 
-const db = Astro.locals.runtime.env.DB as any;
+const db = measuredD1(Astro.locals.runtime.env.DB as any, "src/components/explore/ExploreScreen.astro");
 
 const universoId = Astro.url.searchParams.get("universoId");
 const origenId = Astro.url.searchParams.get("origenId");

@@ -1,3 +1,4 @@
+import { measuredD1 } from "../../../lib/d1-metrics";
 
 import type { APIRoute } from "astro";
 
@@ -9,7 +10,7 @@ type EtiquetaRow = {
 };
 
 export const GET: APIRoute = async ({ locals }) => {
-  const db = (locals as any).runtime?.env?.DB;
+  const db = measuredD1((locals as any).runtime?.env?.DB, "src/pages/api/shop/etiquetas.ts");
 
   if (!db) {
     return new Response(

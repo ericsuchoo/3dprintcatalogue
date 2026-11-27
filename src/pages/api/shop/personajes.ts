@@ -1,3 +1,4 @@
+import { measuredD1 } from "../../../lib/d1-metrics";
 
 import type { APIRoute } from "astro";
 
@@ -45,7 +46,7 @@ function parsePage(value: string | null): number {
 }
 
 export const GET: APIRoute = async ({ request, locals }) => {
-  const db = (locals as any).runtime?.env?.DB;
+  const db = measuredD1((locals as any).runtime?.env?.DB, "src/pages/api/shop/personajes.ts");
 
   if (!db) {
     return json({ error: "DB no disponible" }, 503);

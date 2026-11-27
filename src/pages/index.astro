@@ -1,11 +1,12 @@
 ---
+import { measuredD1 } from "../lib/d1-metrics";
 // src/pages/index.astro
 import Layout from "../layouts/Layout.astro";
 import HomePageWrapper from "../components/home-page/PageWrapper";
 import { homeStaticData } from "../data/home";
 
 // ✅ D1
-const db = Astro.locals.runtime.env.DB;
+const db = measuredD1(Astro.locals.runtime.env.DB, "src/pages/index.astro");
 
 // --------------------
 // ORÍGENES

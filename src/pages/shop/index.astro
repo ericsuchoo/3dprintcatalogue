@@ -1,5 +1,6 @@
 
 ---
+import { measuredD1 } from "../../lib/d1-metrics";
 import Layout from "../../layouts/Layout.astro";
 import ProductsPageWrapper from "../../components/shop/products/PageWrapper";
 
@@ -63,7 +64,7 @@ function normalizeSort(_value: string | null): SortMode {
    D1 Y PARAMETROS
 ========================================= */
 
-const db = Astro.locals.runtime.env.DB as any;
+const db = measuredD1(Astro.locals.runtime.env.DB as any, "src/pages/shop/index.astro");
 
 const personajeId = parsePositiveInt(
   Astro.url.searchParams.get("personajeId")
@@ -322,6 +323,12 @@ const offset =
 
 if (db) {
   const sql = `
+    WITH page AS MATERIALIZED (
+      SELECT p.* FROM productos p
+      ${whereSql}
+      ${orderSql}
+      LIMIT ? OFFSET ?
+    )
     SELECT
       p.id_producto,
       p.nombre_producto,
@@ -353,13 +360,8 @@ if (db) {
         LIMIT 1
       ) AS nombre_etiqueta
 
-    FROM productos p
-
-    ${whereSql}
-
+    FROM page p
     ${orderSql}
-
-    LIMIT ? OFFSET ?
   `;
 
   const params = [

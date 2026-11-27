@@ -1,4 +1,5 @@
 ---
+import { measuredD1 } from "../../../lib/d1-metrics";
 import Layout from "../../../layouts/Layout.astro";
 import ProductPageWrapper from "../../../components/shop/product/PageWrapper";
 
@@ -58,7 +59,7 @@ const productId =
     ? parsedProductId
     : null;
 
-const db = Astro.locals.runtime.env.DB as any;
+const db = measuredD1(Astro.locals.runtime.env.DB as any, "src/pages/shop/[slug]/index.astro");
 
 if (!db) {
   return Astro.redirect("/404");

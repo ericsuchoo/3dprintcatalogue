@@ -1,7 +1,8 @@
+import { measuredD1 } from "../../lib/d1-metrics";
 export const prerender = false;
 
 export async function GET({ locals }: any) {
-  const db = locals.runtime.env.DB;
+  const db = measuredD1(locals.runtime.env.DB, "src/pages/api/universos.ts");
 
   const { results } = await db
     .prepare(`
