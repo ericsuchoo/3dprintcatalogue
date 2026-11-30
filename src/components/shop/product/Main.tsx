@@ -30,7 +30,11 @@ export const Main: React.FC<Props> = ({ data }) => {
         </a>
       )}
 
-      {/* 🔥 CLAVE: items-start */}
+      <header className="px-4 md:px-0 mb-5 md:mb-7 border-l-4 border-red-500 pl-4 md:pl-5">
+        <p className="text-xs tracking-[0.22em] uppercase text-zinc-400 mb-2">DCIMPRESS3D / Colección</p>
+        <h1 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-white leading-tight">{meta.title || meta.nombre_producto || "Producto"}</h1>
+        {meta.subtitle && <p className="mt-2 text-base sm:text-xl text-zinc-300">{meta.subtitle}</p>}
+      </header>
       <div className="grid grid-cols-1  gap-4 sm:gap-5 xl:gap-8 items-start">
 
         <Gallery

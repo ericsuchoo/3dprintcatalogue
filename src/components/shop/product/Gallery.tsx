@@ -115,13 +115,13 @@ export const Gallery: React.FC<Props> = ({
 
   return (
     <>
-      <div className="w-full flex flex-col gap-4 bg-black items-start">
+      <div className="w-full flex flex-col gap-3 bg-black items-center cinema-gallery">
 
         {/* ===================== */}
         {/* THUMBNAILS IZQUIERDA */}
         {/* ===================== */}
         {displaySlides.length > 1 && (
-          <div className="flex flex-row gap-2 w-full order-2 overflow-x-auto custom-scroll">
+          <div className="flex flex-row gap-2 max-w-full w-fit order-2 overflow-x-auto custom-scroll px-2 py-2">
 
             {displaySlides.map((item, index) => {
               const isActive = index === activeIndex;
@@ -136,7 +136,7 @@ export const Gallery: React.FC<Props> = ({
                   className={classNames(
                     "relative w-20 shrink-0 aspect-[4/3] rounded-xl overflow-hidden border-2 transition",
                     isActive
-                      ? "border-white scale-105"
+                      ? "border-white"
                       : "opacity-40 hover:opacity-100"
                   )}
                 >
@@ -162,7 +162,7 @@ export const Gallery: React.FC<Props> = ({
         {/* ===================== */}
         {/* MAIN VIEWER */}
         {/* ===================== */}
-        <div className="relative w-full  bg-black rounded-[28px] overflow-hidden flex items-center justify-center order-1">
+        <div className="relative w-full max-w-[1000px] mx-auto bg-black rounded-[28px] overflow-hidden flex items-center justify-center order-1">
 
           <Swiper
             key={swiperKey}
@@ -174,7 +174,7 @@ export const Gallery: React.FC<Props> = ({
           >
             {displaySlides.map((item, index) => (
               <SwiperSlide key={index}>
-                <div className="relative w-full h-[clamp(280px,65vh,760px)] flex items-center justify-center overflow-hidden">
+                <div className="relative w-full h-[clamp(260px,58vh,680px)] flex items-center justify-center overflow-hidden">
 
                   {/* BADGES */}
                   {index === 0 && (
@@ -202,7 +202,7 @@ export const Gallery: React.FC<Props> = ({
                   />
 
                   {puedeVer(item) && (
-                    <button type="button" onClick={() => choose(index)} className="absolute bottom-8 right-4 z-20 rounded-full bg-black/80 border border-white/30 px-4 py-2 text-white text-sm" aria-label="Ampliar imagen">⤢ Ampliar imagen</button>
+                    <button type="button" onClick={() => choose(index)} className="absolute bottom-8 right-4 z-20 rounded-full bg-zinc-900 border border-white/60 px-4 py-3 text-white text-sm font-semibold hover:bg-red-700" aria-label="Ampliar imagen">⤢ Ampliar imagen</button>
                   )}
                   {!puedeVer(item) && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-white">
@@ -244,6 +244,8 @@ export const Gallery: React.FC<Props> = ({
       {/* ===================== */}
       <style>
         {`
+          .cinema-gallery .swiper { width: 100%; --swiper-navigation-color: #ffffff; --swiper-navigation-size: 26px; --swiper-pagination-color: #ef4444; }
+          .cinema-gallery .swiper-button-prev, .cinema-gallery .swiper-button-next { background: rgba(0,0,0,.65); border-radius: 50%; width: 42px; height: 42px; }
           .custom-scroll {
             scrollbar-width: thin;
             scrollbar-color: rgba(255,255,255,0.15) transparent;
