@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import classNames from "classnames";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperClass } from "swiper";
@@ -92,6 +92,27 @@ export const Gallery: React.FC<Props> = ({
 
   const swiperKey = String(displayEdition?.id_edicion ?? "default");
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [zoom, setZoom] = useState(100);
+  const viewport = useRef<HTMLDivElement>(null);
+  const drag = useRef<{x:number;y:number;left:number;top:number} | null>(null);
+  const viewerImage = viewerIndex === null ? undefined : displaySlides[viewerIndex];
+  const allowed = !!viewerImage && puedeVer(viewerImage);
+  const closeViewer = () => { dialog.current?.close(); setViewerIndex(null); };
+  const choose = (index: number) => { setViewerIndex(index); setZoom(100); viewport.current?.scrollTo(0,0); };
+  const move = (delta: number) => {
+    if (viewerIndex !== null && displaySlides.length) choose((viewerIndex + delta + displaySlides.length) % displaySlides.length);
+  };
+  useEffect(() => { closeViewer(); }, [currentEdition, nivelContenido]);
+  useEffect(() => {
+    if (viewerIndex !== null && dialog.current && !dialog.current.open) dialog.current.showModal();
+    if (viewerIndex === null) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [viewerIndex]);
+
   return (
     <>
       <div className="w-full flex flex-col gap-4 bg-black items-start">
@@ -180,6 +201,9 @@ export const Gallery: React.FC<Props> = ({
                     )}
                   />
 
+                  {puedeVer(item) && (
+                    <button type="button" onClick={() => choose(index)} className="absolute bottom-8 right-4 z-20 rounded-full bg-black/80 border border-white/30 px-4 py-2 text-white text-sm" aria-label="Ampliar imagen">⤢ Ampliar imagen</button>
+                  )}
                   {!puedeVer(item) && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-white">
                       {item.nivel === "nsfw"
@@ -194,6 +218,26 @@ export const Gallery: React.FC<Props> = ({
 
         </div>
       </div>
+
+      <dialog ref={dialog} aria-label="Visor de coleccionista" onClose={() => setViewerIndex(null)} onCancel={closeViewer}
+        onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); move(e.key === "ArrowLeft" ? -1 : 1); } }}
+        className="fixed inset-0 m-auto w-[100vw] max-w-none h-[100dvh] max-h-none bg-[#08090b] text-white p-0 backdrop:bg-black">
+        {viewerIndex !== null && <div className="flex flex-col h-full gap-2 p-3">
+          <header className="flex items-center justify-between gap-3"><div><strong>VISOR DE COLECCIONISTA</strong><p className="text-xs text-gray-400">{displayEdition?.nombre_edicion} · {viewerIndex+1} / {displaySlides.length}</p></div><button autoFocus onClick={closeViewer} className="border rounded px-4 py-2" aria-label="Cerrar visor">✕ Cerrar</button></header>
+          <div className="flex flex-1 min-h-0 items-stretch gap-2">
+            {displaySlides.length > 1 && <button onClick={() => move(-1)} aria-label="Anterior" className="px-2 text-2xl">‹</button>}
+            <div ref={viewport} className="flex-1 min-w-0 overflow-auto bg-black" style={{touchAction:"pan-x pan-y",cursor:zoom>100?"grab":"default"}}
+              onPointerDown={e=>{if(zoom<=100 || e.pointerType!=="mouse")return; e.currentTarget.setPointerCapture(e.pointerId); drag.current={x:e.clientX,y:e.clientY,left:e.currentTarget.scrollLeft,top:e.currentTarget.scrollTop};}}
+              onPointerMove={e=>{if(drag.current){e.currentTarget.scrollLeft=drag.current.left+drag.current.x-e.clientX;e.currentTarget.scrollTop=drag.current.top+drag.current.y-e.clientY;}}}
+              onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}>
+              {allowed ? <div style={{width:`${zoom}%`,height:`${zoom}%`}} className="flex items-center justify-center"><img draggable={false} src={viewerImage!.url} alt={`Perspectiva ${viewerIndex+1}`} className="w-full h-full object-contain" /></div> : <div className="h-full flex items-center justify-center">Contenido protegido. Cambia el nivel de contenido desde la ficha.</div>}
+            </div>
+            {displaySlides.length > 1 && <button onClick={() => move(1)} aria-label="Siguiente" className="px-2 text-2xl">›</button>}
+          </div>
+          <div className="flex justify-center items-center gap-4"><button disabled={!allowed} onClick={()=>setZoom(z=>Math.max(100,z-25))} aria-label="Reducir zoom">−</button><span>{zoom}%</span><button disabled={!allowed} onClick={()=>setZoom(z=>Math.min(300,z+25))} aria-label="Aumentar zoom">+</button><button onClick={()=>{setZoom(100);viewport.current?.scrollTo(0,0);}}>Restablecer</button></div>
+          {displaySlides.length>1 && <div className="flex gap-2 overflow-x-auto shrink-0">{displaySlides.map((item,i)=><button key={i} onClick={()=>choose(i)} aria-label={`Perspectiva ${i+1}`} aria-current={i===viewerIndex} className={classNames("w-16 h-14 shrink-0 rounded border overflow-hidden",i===viewerIndex?"border-red-500":"border-gray-700")}>{puedeVer(item)?<img src={item.url} loading="lazy" alt="" className="w-full h-full object-cover"/>:<span>🔒</span>}</button>)}</div>}
+        </div>}
+      </dialog>
 
       {/* ===================== */}
       {/* SCROLL ESTILO LOCAL */}
