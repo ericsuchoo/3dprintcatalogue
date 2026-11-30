@@ -26,10 +26,10 @@ const Header: React.FC = () => {
                     </a>
                     
                     {/* Contenedor relativo para posicionar el badge */}
-                    <a href="/shop-2" className="relative text-[10px] sm:text-[12px] md:text-[14px] text-white uppercase font-bold tracking-widest hover:text-red-500 transition-colors">
+                    <a href="/shop-2" className="inline-flex shrink-0 items-center gap-1.5 text-[10px] sm:text-[12px] md:text-[14px] text-white uppercase font-bold tracking-widest hover:text-red-500 transition-colors">
                         MIS Favoritos
                         {favCount > 0 && (
-                            <span className="absolute -top-2 -right-5 bg-red-600 text-white px-1.5 py-0.5 rounded-full text-[9px] font-black animate-pulse leading-none flex items-center justify-center min-w-[18px] h-[18px] border border-black">
+                            <span className="bg-red-600 text-white px-1.5 py-0.5 rounded-full text-[9px] font-black leading-none flex items-center justify-center min-w-[18px] h-[18px] border border-black">
                                 {favCount}
                             </span>
                         )}

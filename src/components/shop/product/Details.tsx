@@ -19,20 +19,21 @@ type ScaleItem = {
 
 interface Props {
   meta: any;
+  orderedEditions?: EditionItem[];
   activeEdition: EditionItem | null;
   editionChange: (e: EditionItem) => void;
 }
 
-export const Details: React.FC<Props> = ({ meta, activeEdition, editionChange }) => {
+export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition, editionChange }) => {
   const { favorites, toggleFavorite } = useFavorites();
   const [activeScale, setActiveScale] = useState<ScaleItem | null>(null);
 
-  const favoriteId = meta?.model_id || meta?.slug || String(meta?.id_producto ?? "");
+  const favoriteId = meta?.slug || meta?.model_id || String(meta?.id_producto ?? "");
   const isFavorite = favorites.includes(favoriteId);
 
   const editions = useMemo<EditionItem[]>(() => {
-    return Array.isArray(meta?.editions) ? meta.editions : [];
-  }, [meta]);
+    return orderedEditions ?? (Array.isArray(meta?.editions) ? meta.editions : []);
+  }, [meta, orderedEditions]);
 
   const scales = useMemo<ScaleItem[]>(() => {
     return Array.isArray(meta?.scales) ? meta.scales : [];

@@ -1,50 +1,39 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useSyncExternalStore } from "react";
 
-interface FavoritesContextType {
-    favorites: string[];
-    toggleFavorite: (slug: string) => void;
-    favCount: number;
+const KEY = "user_favorites";
+const EVENT = "dcimpress:favorites";
+const EMPTY: string[] = [];
+let cachedRaw: string | null | undefined;
+let cached = EMPTY;
+export function favoriteKey(value: string) {
+    return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, "-").replace(/[^\w-]+/g, "").replace(/--+/g, "-");
 }
-
-const FavoritesContext = createContext<FavoritesContextType | undefined>(undefined);
-
-export const FavoritesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [favorites, setFavorites] = useState<string[]>([]);
-
-    useEffect(() => {
-        const saved = localStorage.getItem('user_favorites');
-        if (saved) {
-            try {
-                setFavorites(JSON.parse(saved));
-            } catch (e) {
-                console.error("Error cargando favoritos", e);
-            }
-        }
-    }, []);
-
-    const toggleFavorite = (slug: string) => {
-        const saved = localStorage.getItem('user_favorites');
-        const current = saved ? JSON.parse(saved) : [];
-        const newFavs = current.includes(slug)
-            ? current.filter((id: string) => id !== slug)
-            : [...current, slug];
-        
-        localStorage.setItem('user_favorites', JSON.stringify(newFavs));
-        setFavorites(newFavs);
-    };
-
-    return (
-        <FavoritesContext.Provider value={{ favorites, toggleFavorite, favCount: favorites.length }}>
-            {children}
-        </FavoritesContext.Provider>
-    );
-};
-
+function snapshot(): string[] {
+    try {
+        const raw = localStorage.getItem(KEY);
+        if (raw === cachedRaw) return cached;
+        cachedRaw = raw;
+        const parsed = JSON.parse(raw || "[]");
+        cached = Array.isArray(parsed) ? [...new Set(parsed.filter((v): v is string => typeof v === "string").map(favoriteKey).filter(Boolean))] : EMPTY;
+    } catch { cached = EMPTY; }
+    return cached;
+}
+function subscribe(callback: () => void) {
+    const storage = (event: StorageEvent) => { if (event.key === KEY || event.key === null) callback(); };
+    window.addEventListener("storage", storage);
+    window.addEventListener(EVENT, callback);
+    return () => { window.removeEventListener("storage", storage); window.removeEventListener(EVENT, callback); };
+}
+function toggleFavorite(value: string) {
+    const key = favoriteKey(value);
+    if (!key) return;
+    const current = snapshot();
+    const next = current.includes(key) ? current.filter(v => v !== key) : [...current, key];
+    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { return; }
+    window.dispatchEvent(new Event(EVENT));
+}
+export const FavoritesProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => <>{children}</>;
 export function useFavorites() {
-    const context = useContext(FavoritesContext);
-    if (context === undefined) {
-        // Fallback para evitar que la app explote si se usa fuera del provider
-        return { favorites: [], toggleFavorite: () => {}, favCount: 0 };
-    }
-    return context;
+    const favorites = useSyncExternalStore(subscribe, snapshot, () => EMPTY);
+    return { favorites, toggleFavorite, favCount: favorites.length };
 }

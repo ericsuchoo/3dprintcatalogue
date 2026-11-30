@@ -117,7 +117,7 @@ if (db && shareId) {
 
 const cards = productos.map((p) => ({
   id: p.id_producto,
-  slug: slugify(String(p.nombre_producto ?? `p-${p.id_producto}`)),
+  slug: slugify([p.nombre_producto ?? `p-${p.id_producto}`, p.subtitulo].filter(Boolean).join(" ")),
   title: p.nombre_producto ?? `Producto ${p.id_producto}`,
   subtitle: p.subtitulo ?? "",
   description: p.descripcion ?? "",

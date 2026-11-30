@@ -11,8 +11,17 @@ export const Main: React.FC<Props> = ({ data }) => {
   const meta = data?.meta || {};
 
   const editions = useMemo(() => {
-    return Array.isArray(meta?.editions) ? meta.editions : [];
-  }, [meta]);
+    const source = Array.isArray(meta?.editions) ? meta.editions : [];
+    const priority = (edition: any) => {
+      const name = String(edition?.nombre_edicion ?? "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      if (/\bcoleccionista base\b/.test(name)) return 0;
+      if (/\b(bust|busto)\b/.test(name)) return 2;
+      return 1;
+    };
+    return [...source].sort((a, b) => priority(a) - priority(b));
+  }, [meta?.editions]);
 
   const [activeEdition, setActiveEdition] = useState<any>(editions[0] || null);
 
@@ -46,6 +55,7 @@ export const Main: React.FC<Props> = ({ data }) => {
         <div className="w-full">
           <Details
             meta={meta}
+            orderedEditions={editions}
             activeEdition={activeEdition}
             editionChange={setActiveEdition}
           />
