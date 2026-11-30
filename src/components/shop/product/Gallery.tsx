@@ -75,7 +75,7 @@ export const Gallery: React.FC<Props> = ({
     const currentId = String(currentEdition?.id_edicion ?? "");
     const displayId = String(displayEdition?.id_edicion ?? "");
 
-    if (currentId === displayId) return;
+    if (displayEdition && currentId === displayId) return;
 
     setDisplayEdition(currentEdition);
     setActiveIndex(0);
@@ -94,13 +94,13 @@ export const Gallery: React.FC<Props> = ({
 
   return (
     <>
-      <div className="w-full flex flex-col lg:flex-row gap-4 bg-black items-start">
+      <div className="w-full flex flex-col gap-4 bg-black items-start">
 
         {/* ===================== */}
         {/* THUMBNAILS IZQUIERDA */}
         {/* ===================== */}
         {displaySlides.length > 1 && (
-          <div className="hidden xl:flex flex-col gap-2 w-20 shrink-0 order-1 max-h-[840px] overflow-y-auto custom-scroll">
+          <div className="flex flex-row gap-2 w-full order-2 overflow-x-auto custom-scroll">
 
             {displaySlides.map((item, index) => {
               const isActive = index === activeIndex;
@@ -113,7 +113,7 @@ export const Gallery: React.FC<Props> = ({
                     mainSwiper?.slideTo(index);
                   }}
                   className={classNames(
-                    "relative w-full aspect-[3/4] rounded-xl overflow-hidden border-2 transition",
+                    "relative w-20 shrink-0 aspect-[4/3] rounded-xl overflow-hidden border-2 transition",
                     isActive
                       ? "border-white scale-105"
                       : "opacity-40 hover:opacity-100"
@@ -141,19 +141,19 @@ export const Gallery: React.FC<Props> = ({
         {/* ===================== */}
         {/* MAIN VIEWER */}
         {/* ===================== */}
-        <div className="relative w-full lg:max-w-[900px] bg-black rounded-[28px] overflow-hidden flex items-center justify-center order-2">
+        <div className="relative w-full  bg-black rounded-[28px] overflow-hidden flex items-center justify-center order-1">
 
           <Swiper
             key={swiperKey}
             modules={[Navigation, Pagination, A11y]}
             onSwiper={setMainSwiper}
             onSlideChange={(swiper) => setActiveIndex(swiper.activeIndex)}
-            navigation
-            pagination={{ clickable: true }}
+            navigation={displaySlides.length > 1}
+            pagination={displaySlides.length > 1 ? { clickable: true } : false}
           >
             {displaySlides.map((item, index) => (
               <SwiperSlide key={index}>
-                <div className="relative w-full flex items-center justify-center overflow-hidden">
+                <div className="relative w-full h-[clamp(280px,65vh,760px)] flex items-center justify-center overflow-hidden">
 
                   {/* BADGES */}
                   {index === 0 && (
@@ -175,7 +175,7 @@ export const Gallery: React.FC<Props> = ({
                   <img
                     src={item.url}
                     className={classNames(
-                      "max-h-[85vh] max-w-full object-contain",
+                      "h-full w-full object-contain",
                       !puedeVer(item) && "blur-md"
                     )}
                   />

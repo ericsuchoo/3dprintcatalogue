@@ -43,6 +43,7 @@ const HomePageWrapper: React.FC<Props> = ({
   return (
     <ContextWrapper>
       <InnerPageWrapper>
+        <div className="pt-16"><OriginsBar items={origins} /></div>
         <HomeHero
           title={meta.hero_title}
           description={meta.hero_description}
@@ -50,7 +51,7 @@ const HomePageWrapper: React.FC<Props> = ({
           logo_dc3={(meta as any).logo_dc3}
         />
 
-        <OriginsBar items={origins} />
+
 
         <HomeCategories data={categories.slice(0, 12)} ctaTheme="orange" />
 
