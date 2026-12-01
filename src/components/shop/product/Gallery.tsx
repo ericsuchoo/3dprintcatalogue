@@ -134,7 +134,7 @@ export const Gallery: React.FC<Props> = ({
                     mainSwiper?.slideTo(index);
                   }}
                   className={classNames(
-                    "relative w-20 shrink-0 aspect-[4/3] rounded-xl overflow-hidden border-2 transition",
+                    "relative w-20 sm:w-24 xl:w-28 shrink-0 aspect-[4/3] rounded-xl overflow-hidden border-2 transition",
                     isActive
                       ? "border-white"
                       : "opacity-40 hover:opacity-100"
@@ -162,7 +162,7 @@ export const Gallery: React.FC<Props> = ({
         {/* ===================== */}
         {/* MAIN VIEWER */}
         {/* ===================== */}
-        <div className="relative w-full max-w-[1000px] mx-auto bg-black rounded-[28px] overflow-hidden flex items-center justify-center order-1">
+        <div className="relative w-full max-w-none min-w-0 mx-auto bg-black rounded-[28px] overflow-hidden flex items-center justify-center order-1">
 
           <Swiper
             key={swiperKey}
@@ -174,7 +174,7 @@ export const Gallery: React.FC<Props> = ({
           >
             {displaySlides.map((item, index) => (
               <SwiperSlide key={index}>
-                <div className="relative w-full h-[clamp(260px,58vh,680px)] flex items-center justify-center overflow-hidden">
+                <div className="relative w-full h-[clamp(260px,65vh,820px)] lg:h-[clamp(420px,74vh,1080px)] flex items-center justify-center overflow-hidden">
 
                   {/* BADGES */}
                   {index === 0 && (
@@ -244,7 +244,7 @@ export const Gallery: React.FC<Props> = ({
       {/* ===================== */}
       <style>
         {`
-          .cinema-gallery .swiper { width: 100%; --swiper-navigation-color: #ffffff; --swiper-navigation-size: 26px; --swiper-pagination-color: #ef4444; }
+          .cinema-gallery .swiper { width: 100%; min-width: 0; --swiper-navigation-color: #ffffff; --swiper-navigation-size: 26px; --swiper-pagination-color: #ef4444; }
           .cinema-gallery .swiper-button-prev, .cinema-gallery .swiper-button-next { background: rgba(0,0,0,.65); border-radius: 50%; width: 42px; height: 42px; }
           .custom-scroll {
             scrollbar-width: thin;

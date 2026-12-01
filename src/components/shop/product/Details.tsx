@@ -90,12 +90,14 @@ export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition,
 
   return (
     <div
-      className="flex flex-col relative p-3 sm:p-4 lg:p-6 xl:p-8 mt-0 w-full max-w-none border border-zinc-700/10 shadow-[0_10px_30px_rgba(0,0,0,0.18)]"
+      className="grid grid-cols-1 lg:grid-cols-2 gap-6 xl:gap-10 relative p-4 sm:p-6 lg:p-8 xl:p-10 mt-0 w-full max-w-none border border-zinc-700/10 shadow-[0_10px_30px_rgba(0,0,0,0.18)]"
       style={{ background: "#14161c" }}
     >
+      <section className="min-w-0" aria-label="Configuración del modelo">
+        <p className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-4">Configuración del modelo</p>
       <div className="flex flex-col mb-6 sm:mb-7 lg:mb-5">
         <div className="flex items-center justify-between border-b border-zinc-700 pb-4 gap-3">
-          <span className="text-[10px] sm:text-[18px] lg:text-[10px] font-medium text-white uppercase tracking-[0.18em]">
+          <span className="text-[10px] sm:text-[13px] lg:text-[13px] font-medium text-white uppercase tracking-[0.18em]">
             Ref: {meta?.model_id || meta?.id_producto || "3D-DC"}
           </span>
 
@@ -148,7 +150,7 @@ export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition,
                   key={`${e?.id_edicion ?? e?.nombre_edicion ?? i}-${i}`}
                   onClick={() => editionChange(e)}
                   className={classNames(
-                    "relative flex items-center justify-between px-3 py-2.5 border text-[11px] sm:text-[14px] lg:text-[11px] transition-all duration-300 uppercase tracking-tight font-bold text-left",
+                    "relative flex items-center justify-between px-3 py-2.5 border text-[11px] sm:text-[14px] lg:text-[13px] transition-all duration-300 uppercase tracking-tight font-bold text-left",
                     isActive
                       ? "bg-[#20242c] text-white border-red-500 shadow-[0_0_10px_rgba(239,68,68,0.55)]"
                       : "border-zinc-700 bg-black text-white hover:bg-zinc-900"
@@ -176,7 +178,7 @@ export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition,
 
       {scales.length > 0 && (
         <div className="mb-8 sm:mb-9 lg:mb-7">
-          <p className="text-[11px] sm:text-[14px] lg:text-[10px] font-black uppercase tracking-[1.8px] mb-4 text-white">
+          <p className="text-[11px] sm:text-[14px] lg:text-[13px] font-black uppercase tracking-[1.8px] mb-4 text-white">
             Escala disponible
           </p>
 
@@ -196,7 +198,7 @@ export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition,
                   key={`${scale?.id_escala ?? scale?.nombre_escala ?? index}-${index}`}
                   onClick={() => setActiveScale(scale)}
                   className={classNames(
-                    "min-w-[44px] sm:min-w-[42px] lg:min-w-[46px] px-2.5 py-2.5 border text-[10px] sm:text-[14px] lg:text-[10px] font-bold uppercase leading-none transition-all duration-300",
+                    "min-w-[44px] sm:min-w-[42px] lg:min-w-[46px] px-2.5 py-2.5 border text-[10px] sm:text-[14px] lg:text-[13px] font-bold uppercase leading-none transition-all duration-300",
                     !scale?.disponible
                       ? "opacity-25 cursor-not-allowed border-zinc-300 bg-[#20242c] text-zinc-400"
                       : isActive
@@ -217,7 +219,7 @@ export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition,
         <button
           onClick={() => toggleFavorite(favoriteId)}
           className={classNames(
-            "w-full py-3.5 lg:py-3 font-bold uppercase text-[10px] sm:text-[14px] lg:text-[10px] tracking-[2px] border transition-colors",
+            "w-full py-3.5 lg:py-3 font-bold uppercase text-[10px] sm:text-[14px] lg:text-[13px] tracking-[2px] border transition-colors",
             isFavorite
               ? "bg-red-500 border-red-500 text-white"
               : "border-zinc-700 text-white hover:bg-black hover:text-white"
@@ -227,7 +229,10 @@ export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition,
         </button>
       </div>
 
-      <div className="border-t border-zinc-700 mt-4 pt-3">
+      </section>
+      <section className="min-w-0 border-t lg:border-t-0 lg:border-l border-zinc-700 pt-5 lg:pt-0 lg:pl-8" aria-label="Información de la pieza">
+        <p className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-3">Información de la pieza</p>
+        <h2 className="text-xl font-bold text-white mb-5">Detalles del modelo</h2>
         {meta?.aspectos_variables ? (
           <div className="mb-5 rounded-sm border-l-4 border-red-500 bg-[#301c20] px-3 py-3.5 shadow-sm">
             <div className="text-[12px] sm:text-[14px] lg:text-[14px] italic leading-relaxed tracking-tight text-white">
@@ -239,16 +244,19 @@ export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition,
           </div>
         ) : null}
 
-        <div className="text-white font-sans italic text-[12px] sm:text-[14px] lg:text-[13px] leading-relaxed tracking-tight whitespace-pre-line">
+        <div className="text-zinc-200 font-sans text-sm sm:text-base leading-relaxed whitespace-pre-line break-words">
           {meta?.description || meta?.descripcion || "Sin descripción por el momento."}
         </div>
 
         {meta?.disclaimer ? (
-          <div className="text-zinc-400 font-sans italic text-[10px] sm:text-[16px] lg:text-[10px] leading-relaxed tracking-tight whitespace-pre-line mt-5">
+          <div className="mt-6 border-t border-zinc-700 pt-4">
+            <p className="text-xs font-bold uppercase tracking-widest text-zinc-400">Créditos y licencia comercial</p>
+          <div className="text-zinc-400 font-sans text-xs sm:text-sm leading-relaxed whitespace-pre-line break-words mt-3">
             {meta.disclaimer}
           </div>
+          </div>
         ) : null}
-      </div>
+      </section>
     </div>
   );
 };
