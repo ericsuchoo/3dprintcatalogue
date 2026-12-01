@@ -62,6 +62,38 @@ const universosAggRes = await publicRead<any>(Astro.url.origin, ["home-universes
 
 const universosAgg = universosAggRes.results as unknown as UniversoCardRow[];
 
+// One daily selection per universe; shared edge cache when available.
+const day = Math.floor(Date.now() / 86400000);
+const coverKey = new Request(new URL(`/__cache/home-covers-v34/${day}`, Astro.url.origin));
+
+let covers: Record<string, string[]> = {};
+try {
+  const edge = typeof caches !== "undefined" ? await caches.open("home-covers-v34").catch(() => null) : null;
+  const cached = await edge?.match(coverKey);
+  if (cached) covers = await cached.json() as Record<string, string[]>;
+  else {
+    const result = await db.prepare(`
+      WITH eligible AS (
+        SELECT DISTINCT p.id_universo, p.id_producto, p.img_producto
+        FROM productos p
+        JOIN edicion_producto ep ON ep.id_producto = p.id_producto
+        JOIN edicion_imagenes ei ON ei.id_edicion_producto = ep.id_edicion_producto
+          AND ei.img_url = p.img_producto AND ei.nivel_contenido = 'safe'
+        WHERE p.contenido_sensible = 0 AND trim(p.img_producto) <> ''
+          AND p.img_producto LIKE 'https://%'
+          AND NOT EXISTS (SELECT 1 FROM edicion_producto ep2 JOIN edicion_imagenes ei2 ON ei2.id_edicion_producto = ep2.id_edicion_producto WHERE ep2.id_producto = p.id_producto AND ei2.img_url = p.img_producto AND COALESCE(ei2.nivel_contenido, '') <> 'safe')
+      ), ranked AS (
+        SELECT *, ROW_NUMBER() OVER (PARTITION BY id_universo
+          ORDER BY id_producto) AS rn, COUNT(*) OVER (PARTITION BY id_universo) AS total
+        FROM eligible
+      ) SELECT id_universo, img_producto FROM ranked WHERE ((rn - 1 - (? % total) + total) % total) < 2
+      ORDER BY id_universo, ((rn - 1 - (? % total) + total) % total)
+    `).bind(day, day).all<{ id_universo: number; img_producto: string }>();
+    for (const row of result.results || []) (covers[String(row.id_universo)] ??= []).push(row.img_producto);
+    if (edge) await edge.put(coverKey, new Response(JSON.stringify(covers), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } })).catch(() => {});
+  }
+} catch (error) { console.warn("home covers unavailable", error); }
+
 const toSlug = (s: string) =>
   s
     .toLowerCase()
@@ -77,7 +109,7 @@ const categories = (universosAgg || []).map((u) => ({
     id_universo: u.id_universo,
     title: u.nombre_universo,
     slug: toSlug(u.nombre_universo),
-    gallery: u.img_universo ? [{ url: u.img_universo }] : [],
+    gallery: (covers[String(u.id_universo)] || []).map(url => ({ url })),
   },
   productsCount: u.personajesCount,
 }));

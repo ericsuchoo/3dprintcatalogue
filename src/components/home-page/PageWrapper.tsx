@@ -48,7 +48,6 @@ const HomePageWrapper: React.FC<Props> = ({
           title={meta.hero_title}
           description={meta.hero_description}
           gallery={(meta as any).hero_gallery || [meta.hero_cover_image]}
-          logo_dc3={(meta as any).logo_dc3}
         />
 
 

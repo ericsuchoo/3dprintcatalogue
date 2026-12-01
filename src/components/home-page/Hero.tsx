@@ -6,14 +6,13 @@ import "swiper/css/effect-fade";
 import { CharacterSearchD1 } from "./CharacterSearchD1";
 
 type MediaLike = { url?: string; src?: string };
-type Props = { title: string; description: string; gallery: MediaLike[]; logo_dc3?: MediaLike };
+type Props = { title: string; description: string; gallery: MediaLike[] };
 const srcOf = (m?: MediaLike) => m?.url || m?.src || "";
 
-export const HomeHero: React.FC<Props> = ({ title, description, gallery, logo_dc3 }) => {
+export const HomeHero: React.FC<Props> = ({ title, description, gallery }) => {
   const slides = (gallery || []).filter((item) => Boolean(srcOf(item)));
-  const logo = srcOf(logo_dc3);
   return (
-    <section className="relative isolate min-h-[680px] lg:min-h-[730px] overflow-hidden bg-[#090a0e] text-white" aria-label="Presentación del catálogo">
+    <section className="relative isolate min-h-[clamp(480px,60svh,730px)] overflow-hidden bg-[#090a0e] text-white" aria-label="Presentación del catálogo">
       <div className="absolute inset-0 z-0">
         {slides.length > 0 ? (
           <Swiper modules={[Autoplay, EffectFade]} effect="fade" autoplay={{ delay: 6500, disableOnInteraction: false }} loop={slides.length > 1} className="h-full w-full">
@@ -27,7 +26,7 @@ export const HomeHero: React.FC<Props> = ({ title, description, gallery, logo_dc
       </div>
       <div className="absolute inset-0 z-10 bg-gradient-to-r from-black/90 via-black/60 to-black/15" />
       <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#090a0e] via-transparent to-black/20" />
-      <div className="relative z-20 mx-auto flex min-h-[680px] w-full max-w-[1540px] flex-col justify-center px-6 py-20 sm:px-10 lg:min-h-[730px] lg:px-16 xl:px-20">
+      <div className="relative z-20 mx-auto flex min-h-[clamp(480px,60svh,730px)] w-full max-w-[1840px] flex-col justify-center px-6 py-14 sm:px-10 lg:px-16 xl:px-16">
         <div className="grid w-full items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] lg:gap-12 xl:gap-20">
           <div className="min-w-0">
             <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.35em] text-[#ff766a]">DCIMPRESS3D STORE / FIGURAS Y MODELOS 3D</p>
@@ -39,10 +38,8 @@ export const HomeHero: React.FC<Props> = ({ title, description, gallery, logo_dc
             </div>
           </div>
           <div className="min-w-0 lg:justify-self-stretch">
-            <div className="rounded-[28px] border border-white/15 bg-[#0c1017]/85 p-4 shadow-[0_28px_85px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:p-6 xl:p-7">
-              {logo && <img src={logo} alt="Logo decorativo de DCIMPRESS3D" className="mx-auto mb-4 h-16 w-16 object-contain drop-shadow-xl sm:h-20 sm:w-20" />}
+            <div className="rounded-[28px] border border-white/15 bg-[#0c1017]/85 p-4 shadow-[0_28px_85px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:p-4 xl:p-5">
               <CharacterSearchD1 />
-              <p className="mt-3 text-center text-xs text-white/50">Busca personajes y explora sus figuras, máscaras y accesorios.</p>
             </div>
           </div>
         </div>

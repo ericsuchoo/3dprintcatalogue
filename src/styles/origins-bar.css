@@ -208,3 +208,6 @@ body {
     width: 42px;
   }
 }
+/* Cinema V3.4: native horizontal touch/trackpad scrolling. */
+.originsScroller { scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: auto; }
+.originsScroller::-webkit-scrollbar { display: none; }

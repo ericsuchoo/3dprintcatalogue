@@ -7,8 +7,9 @@ const Header: React.FC = () => {
     return (
         <header className="fixed top-0 left-0 w-full z-50 text-white bg-black border-b border-white/10 backdrop-blur-md bg-opacity-90">
             <div className="container flex min-h-16 justify-between items-center gap-3 py-2 sm:py-4">
-                <a href="/" className="shrink-0 font-black text-[15px] sm:text-[20px] md:text-[24px] uppercase tracking-tighter italic">
-                    DCImpress <span className="text-red-500">3D</span> Store
+                <a href="/" className="inline-flex shrink-0 items-center gap-2 font-black text-[15px] sm:text-[20px] md:text-[24px] uppercase tracking-tighter italic">
+                    <span>DCImpress <span className="text-red-500">3D</span> Store</span>
+                    <img src="/images/home/logo-dc3.png" alt="" aria-hidden="true" width={32} height={32} className="h-6 w-6 shrink-0 object-contain sm:h-8 sm:w-8" />
                 </a>
                 
                 <nav className="flex min-w-0 flex-1 justify-end gap-3 sm:gap-4 md:gap-7 items-center overflow-x-auto whitespace-nowrap scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

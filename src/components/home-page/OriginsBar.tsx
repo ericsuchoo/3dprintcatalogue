@@ -91,16 +91,24 @@ export const OriginsBar: React.FC<Props> = ({
     const el = scrollerRef.current;
     if (!el) return;
 
-    const tick = () => {
-      if (!paused) {
-        const half = el.scrollWidth / 2;
-        el.scrollLeft += speedPxPerFrame;
-
-        if (el.scrollLeft >= half) {
-          el.scrollLeft = el.scrollLeft - half;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let last = 0;
+    let fraction = 0;
+    const tick = (now: number) => {
+      const elapsed = last ? Math.min(now - last, 50) : 0;
+      last = now;
+      if (!paused && !reduced.matches && !document.hidden) {
+        const row = el.firstElementChild;
+        const first = row?.children[0] as HTMLElement | undefined;
+        const duplicate = row?.children[items.length] as HTMLElement | undefined;
+        const period = first && duplicate ? duplicate.offsetLeft - first.offsetLeft : 0;
+        if (period > 0 && el.scrollWidth - el.clientWidth >= period) {
+          fraction += speedPxPerFrame * elapsed / (1000 / 60);
+          const pixels = Math.floor(fraction);
+          fraction -= pixels;
+          if (pixels) el.scrollLeft = (el.scrollLeft + pixels) % period;
         }
       }
-
       rafRef.current = requestAnimationFrame(tick);
     };
 
@@ -120,8 +128,13 @@ export const OriginsBar: React.FC<Props> = ({
 
       <div
         ref={scrollerRef}
-        className="originsScroller glass-scrollbar"
-        onMouseEnter={() => setPaused(true)}
+        className="originsScroller"
+        onMouseMove={() => setPaused(true)}
+        onFocusCapture={() => setPaused(true)}
+        onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false); }}
+        onTouchStart={() => setPaused(true)}
+        onTouchEnd={() => setPaused(false)}
+        onTouchCancel={() => setPaused(false)}
         onMouseLeave={() => setPaused(false)}
       >
         <div className="originsRow">
