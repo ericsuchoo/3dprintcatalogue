@@ -5,7 +5,7 @@ import { FormCheck } from "../../form/Check";
 import { ProductCardD1 as ProductCard } from "../../ProductCardD1";
 
 import type { ShopPageDataD1, ProductLiteD1 } from "../../../types/shop-d1";
-import { useFavorites } from "../../../context/FavoritesContext";
+import { useFavorites, matchesFavorite } from "../../../context/FavoritesContext";
 
 export interface ProductFilterD1 {
   type: "personaje" | "universo" | "proveedor" | "price" | "popularity";
@@ -213,14 +213,14 @@ export const Main: React.FC<Props> = ({ data, favoritesOnly = false }) => {
 
   const favoriteProducts = useMemo(() => {
     const products = (data.products || []) as ProductLiteD1[];
-    return products.filter((p) => favorites.includes(String(p.slug)));
+    return products.filter((p) => matchesFavorite(favorites, p.id, String(p.slug)));
   }, [data.products, favorites]);
 
   const filteredProducts = useMemo(() => {
     const products = (data.products || []) as ProductLiteD1[];
 
     return products.filter((p) => {
-      if (favoritesOnly && !favorites.includes(String(p.slug))) return false;
+      if (favoritesOnly && !matchesFavorite(favorites, p.id, String(p.slug))) return false;
       return true;
     });
   }, [data.products, favorites, favoritesOnly]);

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import classNames from "classnames";
-import { useFavorites } from "../../../context/FavoritesContext";
+import { useFavorites, matchesFavorite } from "../../../context/FavoritesContext";
 import { ContentFilter } from "./ContentFilter"; // 🔥 NUEVO
 
 type EditionItem = {
@@ -25,11 +25,11 @@ interface Props {
 }
 
 export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition, editionChange }) => {
-  const { favorites, toggleFavorite } = useFavorites();
+  const { favorites, toggleProductFavorite } = useFavorites();
   const [activeScale, setActiveScale] = useState<ScaleItem | null>(null);
 
   const favoriteId = meta?.slug || meta?.model_id || String(meta?.id_producto ?? "");
-  const isFavorite = favorites.includes(favoriteId);
+  const isFavorite = matchesFavorite(favorites, meta?.id_producto, favoriteId);
 
   const editions = useMemo<EditionItem[]>(() => {
     return orderedEditions ?? (Array.isArray(meta?.editions) ? meta.editions : []);
@@ -217,7 +217,7 @@ export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition,
 
       <div className="flex flex-col gap-2 mb-5 sm:mb-6 lg:mb-6">
         <button
-          onClick={() => toggleFavorite(favoriteId)}
+          onClick={() => toggleProductFavorite(meta?.id_producto, favoriteId)}
           className={classNames(
             "w-full py-3.5 lg:py-3 font-bold uppercase text-[10px] sm:text-[14px] lg:text-[13px] tracking-[2px] border transition-colors",
             isFavorite

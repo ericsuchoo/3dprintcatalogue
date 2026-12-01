@@ -23,7 +23,7 @@ import type {
 
 } from "../../../types/shop-d1";
 
-import { useFavorites } from "../../../context/FavoritesContext";
+import { useFavorites, matchesFavorite } from "../../../context/FavoritesContext";
 
 export interface ProductFilterD1 {
 
@@ -547,7 +547,7 @@ export const Main: React.FC<Props> = ({
 
     return products.filter((p) =>
 
-      favorites.includes(String(p.slug))
+      matchesFavorite(favorites, p.id, String(p.slug))
 
     );
 
@@ -563,7 +563,7 @@ export const Main: React.FC<Props> = ({
 
         favoritesOnly &&
 
-        !favorites.includes(String(p.slug))
+        !matchesFavorite(favorites, p.id, String(p.slug))
 
       ) {
 
@@ -1422,7 +1422,7 @@ export const Main: React.FC<Props> = ({
 
               <p className="text-zinc-400 mt-3 max-w-2xl mx-auto">
 
-                Ajusta los filtros para encontrar más resultados.
+                {favoritesOnly ? (favorites.length ? "Hay favoritos guardados que no coinciden con productos actuales. No se han eliminado." : "Todavía no has guardado favoritos.") : "Ajusta los filtros para encontrar más resultados."}
 
               </p>
 

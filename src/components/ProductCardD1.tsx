@@ -1,6 +1,6 @@
 import React from "react";
 import classNames from "classnames";
-import { useFavorites } from "../context/FavoritesContext";
+import { useFavorites, matchesFavorite } from "../context/FavoritesContext";
 
 export interface ProductLiteD1 {
   id: string | number;
@@ -97,11 +97,11 @@ export const ProductCardD1: React.FC<ProductCardD1Props> = ({
   className,
   style,
 }) => {
-  const { favorites, toggleFavorite } = useFavorites();
+  const { favorites, toggleProductFavorite } = useFavorites();
   const [mousePos, setMousePos] = React.useState({ x: 50, y: 50 });
 
   const productID = card.slug;
-  const isFavorite = favorites.includes(productID);
+  const isFavorite = matchesFavorite(favorites, card.id, productID);
 
   const priceInfo = getPricePresentation(card);
 
@@ -136,7 +136,7 @@ export const ProductCardD1: React.FC<ProductCardD1Props> = ({
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          toggleFavorite(productID);
+          toggleProductFavorite(card.id, productID);
         }}
         className="absolute top-3 right-3 z-40 p-2 bg-black/60 backdrop-blur-md rounded-full border border-white/10 hover:bg-white hover:text-black transition-all duration-300"
         aria-label={isFavorite ? "Quitar de favoritos" : "Agregar a favoritos"}
