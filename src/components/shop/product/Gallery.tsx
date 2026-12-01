@@ -134,7 +134,7 @@ export const Gallery: React.FC<Props> = ({
                     mainSwiper?.slideTo(index);
                   }}
                   className={classNames(
-                    "relative w-20 sm:w-24 xl:w-28 shrink-0 aspect-[4/3] rounded-xl overflow-hidden border-2 transition",
+                    "relative w-16 sm:w-20 xl:w-24 shrink-0 aspect-[4/3] rounded-xl overflow-hidden border-2 transition",
                     isActive
                       ? "border-white"
                       : "opacity-40 hover:opacity-100"
@@ -174,7 +174,7 @@ export const Gallery: React.FC<Props> = ({
           >
             {displaySlides.map((item, index) => (
               <SwiperSlide key={index}>
-                <div className="relative w-full h-[clamp(260px,65vh,820px)] lg:h-[clamp(420px,74vh,1080px)] flex items-center justify-center overflow-hidden">
+                <div className="relative w-full h-[clamp(220px,48vh,620px)] lg:h-[clamp(260px,50vh,760px)] flex items-center justify-center overflow-hidden">
 
                   {/* BADGES */}
                   {index === 0 && (

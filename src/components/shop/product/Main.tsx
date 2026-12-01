@@ -32,14 +32,14 @@ export const Main: React.FC<Props> = ({ data }) => {
   const otherProducts = Array.isArray(data?.otherProducts) ? data.otherProducts : [];
 
   return (
-    <div className="w-[94%] max-w-[1840px] mx-auto bg-[#090a0e] px-0 sm:px-0 md:px-6 pt-16 md:pt-20 lg:pt-20 pb-12">
+    <div className="w-[96%] max-w-[2400px] mx-auto bg-[#090a0e] px-0 sm:px-0 md:px-6 pt-16 md:pt-20 lg:pt-20 pb-12">
       {meta.cosplayScope && (
         <a href="/cosplays" className="mb-5 ml-4 md:ml-0 inline-flex items-center rounded-full border border-[#00eeff]/40 px-4 py-2 text-xs font-bold uppercase tracking-widest text-[#00eeff] transition hover:bg-[#00eeff]/10">
           ← Volver a Cosplays
         </a>
       )}
 
-      <header className="px-4 md:px-0 mb-5 md:mb-7 border-l-4 border-red-500 pl-4 md:pl-5">
+      <header className="px-4 md:px-0 mb-3 md:mb-4 border-l-4 border-red-500 pl-4 md:pl-5">
         <p className="text-xs tracking-[0.22em] uppercase text-zinc-400 mb-2">DCIMPRESS3D / Colección</p>
         <h1 className="text-2xl sm:text-4xl font-black uppercase tracking-tight text-white leading-tight">{meta.title || meta.nombre_producto || "Producto"}</h1>
         {meta.subtitle && <p className="mt-2 text-base sm:text-xl text-zinc-300">{meta.subtitle}</p>}
