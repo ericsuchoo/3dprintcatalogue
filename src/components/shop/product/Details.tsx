@@ -137,17 +137,16 @@ export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition,
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {editions.length === 1 ? (
-            <p className="text-zinc-300 text-sm">{editions[0]?.nombre_edicion || "Edición única"}</p>
-          ) : editions.length ? (
+          {editions.length ? (
             editions.map((e: EditionItem, i: number) => {
               const isActive =
-                String(activeEdition?.id_edicion ?? activeEdition?.nombre_edicion ?? "") ===
+                editions.length === 1 || String(activeEdition?.id_edicion ?? activeEdition?.nombre_edicion ?? "") ===
                 String(e?.id_edicion ?? e?.nombre_edicion ?? "");
 
               return (
                 <button
                   key={`${e?.id_edicion ?? e?.nombre_edicion ?? i}-${i}`}
+                  aria-pressed={isActive}
                   onClick={() => editionChange(e)}
                   className={classNames(
                     "relative flex items-center justify-between px-3 py-2.5 border text-[11px] sm:text-[14px] lg:text-[13px] transition-all duration-300 uppercase tracking-tight font-bold text-left",
@@ -245,7 +244,7 @@ export const Details: React.FC<Props> = ({ meta, orderedEditions, activeEdition,
         ) : null}
 
         <div className="text-zinc-200 font-sans text-sm sm:text-base leading-relaxed whitespace-pre-line break-words">
-          {meta?.description || meta?.descripcion || "Sin descripción por el momento."}
+          {String(meta?.description || meta?.descripcion || "Sin descripción por el momento.").replace(/(?:<br\s*\/?\s*>|&lt;br\s*\/?\s*&gt;)/gi, "\n")}
         </div>
 
         {meta?.disclaimer ? (

@@ -16,7 +16,7 @@ export const Main: React.FC<Props> = ({ data }) => {
       const name = String(edition?.nombre_edicion ?? "")
         .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      if (/\bcoleccionista base\b/.test(name)) return 0;
+      if (Number(edition?.id_edicion) === 1 || /\bcoleccionista base\b/.test(name)) return 0;
       if (/\b(bust|busto)\b/.test(name)) return 2;
       return 1;
     };
