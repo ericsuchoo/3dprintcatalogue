@@ -1,6 +1,7 @@
 
 ---
-import { publicProductCover, coverGallery } from "../../lib/character-covers";
+import { publicProductCover, characterCoverSql } from "../../lib/character-covers";
+import { loadUniverseCovers } from "../../lib/universe-covers";
 import { loadCosplayExplore } from "../../lib/cosplay-explore";
 import { publicRead } from "../../lib/public-read-cache";
 import { measuredD1 } from "../../lib/d1-metrics";
@@ -13,13 +14,11 @@ type PersonajeRow = {
   id_universo?: number | null;
   productsCount?: number;
   img_personaje?: string | null;
-  cover_gallery?: string | null;
 };
 
 type UniversoRow = {
   id_universo: number | string;
   nombre_universo: string;
-  img_universo?: string | null;
 };
 
 type EtiquetaRow = {
@@ -160,7 +159,7 @@ if (!db) {
 
   const universosRes = await publicRead<any>(Astro.url.origin, ["explore-universes", cosplayOnly], () => db
     .prepare(`
-      SELECT id_universo, nombre_universo, img_universo
+      SELECT id_universo, nombre_universo
       FROM universos u
       ${cosplayOnly ? `WHERE u.id_universo IN (
         SELECT pc.id_universo FROM (
@@ -178,7 +177,7 @@ if (!db) {
   universos = universosRows.map((u) => ({
     id: String(u.id_universo),
     title: u.nombre_universo,
-    imageUrl: u.img_universo ?? null,
+    imageUrl: null,
   }));
 
   if (universoId) {
@@ -292,11 +291,7 @@ if (!db) {
       p.nombre_personaje,
       p.id_universo,
 
-      (SELECT json_group_array(url) FROM (
-        SELECT pr.img_producto AS url FROM productos pr ${productMode === "cosplay" ? "INDEXED BY idx_store_cosplay_character_v4" : ""}
-        WHERE pr.id_personaje=p.id_personaje ${productCountFilter} AND ${publicProductCover("pr")}
-        ORDER BY pr.id_producto ASC
-      )) AS cover_gallery,
+      ${characterCoverSql("p.id_personaje", productMode)} AS img_personaje,
 
       (
         SELECT COUNT(*)
@@ -415,10 +410,10 @@ if (!db) {
           ORDER BY chosen.segment ASC
         `;
 
-        const sample = await db
+        const sample = await publicRead<any>(Astro.url.origin, ["explore-discovery-v364", dayNumber, seeds], () => db
           .prepare(enrichSql(selectionSql))
           .bind(...seeds)
-          .all();
+          .all());
         personajes = (sample?.results || []) as PersonajeRow[];
       }
       } // Modo general: descubrimiento segmentado.
@@ -436,16 +431,16 @@ if (!db) {
       FROM personajes p
       ${joinOrigen}
       ${whereSql}
-      ORDER BY p.nombre_personaje ASC
+      ORDER BY p.nombre_personaje ASC, p.id_personaje ASC
       LIMIT ? OFFSET ?
     `);
 
     const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
-    const personajesRes = await db
-      .prepare(pageSql + " ORDER BY p.nombre_personaje ASC")
+    const personajesRes = await publicRead<any>(Astro.url.origin, ["explore-page-v364", pageSql, params, offset], () => db
+      .prepare(pageSql + " ORDER BY p.nombre_personaje ASC, p.id_personaje ASC")
       .bind(...params, ITEMS_PER_PAGE, offset)
-      .all();
+      .all());
 
     personajes =
       (personajesRes?.results || []) as PersonajeRow[];
@@ -456,10 +451,16 @@ if (!db) {
       id_personaje: p.id_personaje,
       title: p.nombre_personaje,
       slug: slugify(p.nombre_personaje),
-      gallery: coverGallery(p.cover_gallery),
+      gallery: p.img_personaje ? [{url:p.img_personaje}] : [],
     },
     productsCount: Number(p.productsCount || 0),
   }));
+}
+
+// Same daily cover selection used on the home page. No legacy universe URL fallback.
+if (db) {
+  const covers = await loadUniverseCovers(db, Astro.url.origin);
+  universos = universos.map(u => ({...u, imageUrl: covers[u.id] ?? null}));
 }
 
 const meta = {

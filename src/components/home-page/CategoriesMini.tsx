@@ -24,39 +24,21 @@ const CategoryCard: React.FC<{ item: CategoryItem; cosplayOnly?: boolean }> = ({
       ? `/shop?personajeId=${encodeURIComponent(String(personajeId))}${cosplayOnly ? "&tipoProducto=cosplay" : ""}`
       : "/shop";
 
-  const images = item.meta.gallery || [];
-
-  const [current, setCurrent] = React.useState(0);
-  const [paused, setPaused] = React.useState(false);
-  const [visible, setVisible] = React.useState(false);
-  const [failed, setFailed] = React.useState<string[]>([]);
-  const cardRef = React.useRef<HTMLAnchorElement>(null);
-  const valid = images.filter(x => !failed.includes(x.url));
-  const active = valid[current % Math.max(1, valid.length)]?.url;
-  React.useEffect(() => {setCurrent(0);setFailed([]);},[item.meta.id_personaje, images.map(x=>x.url).join("|")]);
-  React.useEffect(() => {
-    if (!cardRef.current || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting), {threshold:0.1});
-    observer.observe(cardRef.current); return ()=>observer.disconnect();
-  }, []);
-  React.useEffect(() => {
-    if (valid.length <= 1 || paused || !visible || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const interval = window.setInterval(() => {if(!document.hidden)setCurrent(i=>(i+1)%valid.length);}, 3500);
-    return () => window.clearInterval(interval);
-  }, [valid.length, paused, visible]);
+  // A static representative image: no per-card timer, observer or prefetch.
+  const active = item.meta.gallery?.[0]?.url;
+  const [failed, setFailed] = React.useState<string | null>(null);
+  const showImage = active && active !== failed;
 
   return (
     <a
-      ref={cardRef}
       href={href}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
       className="group relative aspect-[3/4] flex items-end p-3 sm:p-4 overflow-hidden bg-zinc-900 rounded-xl border border-white/5 hover:border-red-500/60 hover:-translate-y-1 transition-all duration-500 shadow-xl"
     >
-      {active ? <img src={active} loading="lazy" decoding="async" alt={item.meta.title}
-          onError={()=>setFailed(old=>old.includes(active)?old:[...old,active])}
+      {!showImage && <div className="absolute inset-0 grid place-content-center text-center gap-2 bg-gradient-to-br from-[#232b36] via-zinc-900 to-black p-5"><span className="text-4xl font-black text-white/25">{item.meta.title.slice(0,2).toUpperCase()}</span><span className="text-xs text-zinc-400">{item.productsCount ? "Imágenes en preparación" : "Sin modelos todavía"}</span></div>}
+      {showImage ? <img src={active} loading="lazy" decoding="async" alt={item.meta.title}
+          onError={()=>setFailed(active ?? null)}
           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 group-hover:opacity-60" />
-        : <div className="absolute inset-0 grid place-content-center text-center gap-2 bg-gradient-to-br from-[#232b36] via-zinc-900 to-black p-5"><span className="text-4xl font-black text-white/25">{item.meta.title.slice(0,2).toUpperCase()}</span><span className="text-xs text-zinc-400">{item.productsCount ? "Imágenes en preparación" : "Sin modelos todavía"}</span></div>}
+        : null}
 
       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent pointer-events-none" />
       <div className="absolute inset-0 bg-black/15 opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10" />
@@ -67,7 +49,7 @@ const CategoryCard: React.FC<{ item: CategoryItem; cosplayOnly?: boolean }> = ({
         </div>
 
         <div className="text-[9px] sm:text-[10px] uppercase opacity-75 font-bold text-zinc-300 mt-1">
-          {item.productsCount} {cosplayOnly ? "Cosplay" : "Variante"}
+          {item.productsCount} {cosplayOnly ? "Cosplay" : "Modelo"}
           {item.productsCount !== 1 ? "s" : ""}
         </div>
 

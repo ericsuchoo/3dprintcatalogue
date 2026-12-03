@@ -1,4 +1,4 @@
-import { publicProductCover } from "../../lib/character-covers";
+import { characterCoverSql } from "../../lib/character-covers";
 import { publicRead, asciiFold } from "../../lib/public-read-cache";
 import { measuredD1 } from "../../lib/d1-metrics";
 
@@ -116,10 +116,7 @@ export const GET: APIRoute = async ({
       p.nombre_personaje,
       u.nombre_universo,
 
-      (SELECT pr.img_producto FROM productos pr ${cosplayOnly ? "INDEXED BY idx_store_cosplay_character_v4" : ""}
-       WHERE pr.id_personaje=p.id_personaje ${cosplayOnly ? "AND NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL" : ""}
-         AND ${publicProductCover("pr")}
-       ORDER BY pr.id_producto ASC LIMIT 1) AS img_personaje
+      ${characterCoverSql("p.id_personaje", cosplayOnly ? "cosplay" : "all")} AS img_personaje
     `;
 
     // Recuperación puntual de favoritos del buscador de la portada.

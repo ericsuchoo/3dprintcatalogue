@@ -1,23 +1,20 @@
-import { publicProductCover } from './character-covers';
+import { characterCoverSql } from './character-covers';
 import { publicRead } from './public-read-cache';
 
 type Character = { id_personaje: number; nombre_personaje: string; id_universo: number | null; productsCount: number; gallery: {url:string}[] };
 type Origin = { id_etiqueta: number; nombre_etiqueta: string; id_personaje: number };
-type Universe = { id_universo: number; nombre_universo: string; img_universo: string | null };
+type Universe = { id_universo: number; nombre_universo: string };
 
 // Fetch only the eligible product set once; no correlated product scans.
 export async function loadCosplayExplore(db: any, scope: string, universe: string | null, origin: string | null, discovery: boolean, requestedPage: number, pageSize: number, discoverySize: number) {
-  const data = await publicRead(scope, ['cosplay-explore-v4'], async () => {
-    const products = (await db.prepare(`SELECT pr.id_personaje, pr.id_producto, CASE WHEN ${publicProductCover("pr")} THEN pr.img_producto ELSE NULL END AS img_producto FROM productos pr INDEXED BY idx_store_cosplay_character_v4 WHERE NULLIF(TRIM(tipo_cosplay), '') IS NOT NULL ORDER BY id_personaje, id_producto DESC`).all()).results || [];
+  const data = await publicRead(scope, ['cosplay-explore-v364'], async () => {
+    // Aggregate the existing indexed cosplay set once; one representative URL per owner.
+    const products = (await db.prepare(`WITH counts AS (
+      SELECT pr.id_personaje, COUNT(*) AS n FROM productos pr INDEXED BY idx_store_cosplay_character_v4
+      WHERE NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL AND pr.id_personaje IS NOT NULL GROUP BY pr.id_personaje
+    ) SELECT c.id_personaje,c.n,${characterCoverSql('c.id_personaje','cosplay')} AS cover FROM counts c`).all()).results || [];
     const grouped = new Map<number, { count: number; gallery: string[] }>();
-    for (const p of products) {
-      if (p.id_personaje == null) continue;
-      const id = Number(p.id_personaje);
-      const entry = grouped.get(id) || { count: 0, gallery: [] };
-      entry.count++;
-      if (typeof p.img_producto==='string' && !entry.gallery.includes(p.img_producto)) entry.gallery.push(p.img_producto);
-      grouped.set(id, entry);
-    }
+    for (const p of products) grouped.set(Number(p.id_personaje), {count:Number(p.n),gallery:typeof p.cover==='string'?[p.cover]:[]});
     const ids = [...grouped.keys()];
     const characters: Character[] = [];
     const relations: Origin[] = [];
@@ -33,7 +30,7 @@ export async function loadCosplayExplore(db: any, scope: string, universe: strin
       const tags = (await db.prepare(`SELECT pe.id_personaje, e.id_etiqueta, e.nombre_etiqueta FROM personajes_etiquetas pe JOIN etiquetas e ON e.id_etiqueta = pe.id_etiqueta WHERE pe.id_personaje IN (${placeholders}) AND e.tipo_etiqueta = 'origen'`).bind(...chunk).all()).results || [];
       relations.push(...tags);
     }
-    const universes: Universe[] = (await db.prepare('SELECT id_universo, nombre_universo, img_universo FROM universos ORDER BY nombre_universo ASC').all()).results || [];
+    const universes: Universe[] = (await db.prepare('SELECT id_universo, nombre_universo FROM universos ORDER BY nombre_universo ASC').all()).results || [];
     const bounds = await db.prepare('SELECT (SELECT id_personaje FROM personajes ORDER BY id_personaje ASC LIMIT 1) AS min_id, (SELECT id_personaje FROM personajes ORDER BY id_personaje DESC LIMIT 1) AS max_id').first();
     return { characters, relations, universes, bounds };
   });
@@ -42,7 +39,7 @@ export async function loadCosplayExplore(db: any, scope: string, universe: strin
   const compare = (a: string, b: string) => { const x = encoder.encode(a), y = encoder.encode(b); for (let i = 0; i < Math.min(x.length,y.length); i++) if (x[i] !== y[i]) return x[i]-y[i]; return x.length-y.length; };
   const origins = [...new Map(data.relations.map(r => [String(r.id_etiqueta), {id: String(r.id_etiqueta), label: r.nombre_etiqueta}])).values()].sort((a,b) => compare(a.label,b.label));
   const universeIds = new Set(data.characters.map(c => String(c.id_universo)));
-  const universos = data.universes.filter(u => universeIds.has(String(u.id_universo))).map(u => ({id: String(u.id_universo), title: u.nombre_universo, imageUrl: u.img_universo ?? null}));
+  const universos = data.universes.filter(u => universeIds.has(String(u.id_universo))).map(u => ({id: String(u.id_universo), title: u.nombre_universo, imageUrl: null}));
   const originIds = new Set(data.relations.filter(r => String(r.id_etiqueta) === origin).map(r => Number(r.id_personaje)));
   let selected = data.characters.filter(c => (!universe || String(c.id_universo) === universe) && (!origin || originIds.has(Number(c.id_personaje))));
   let totalCharacters = 0, totalPages = 1, currentPage = 1;
