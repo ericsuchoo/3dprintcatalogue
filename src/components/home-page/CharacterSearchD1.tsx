@@ -1,4 +1,5 @@
 
+import { StoreImage } from "../StoreImage";
 import React, {
   useCallback,
   useEffect,
@@ -478,7 +479,7 @@ export const CharacterSearchD1: React.FC<{ cosplayOnly?: boolean }> = ({ cosplay
                     [&::-webkit-scrollbar]:hidden
                   "
                 >
-                  {results.map((item) => {
+                  {results.map((item, index) => {
                     const isFavorite =
                       favoriteIds.includes(item.id);
 
@@ -510,10 +511,10 @@ export const CharacterSearchD1: React.FC<{ cosplayOnly?: boolean }> = ({ cosplay
                         >
                           <div className="relative h-[165px] sm:h-[175px] bg-black/40 overflow-hidden">
                             {item.image ? (
-                              <img
+                              <StoreImage
                                 src={item.image}
                                 alt={item.name}
-                                loading="lazy"
+                                strategy={index === 0 ? "initial" : "deferred"}
                                 className="w-full h-full object-cover transition-transform duration-500 group-hover/card:scale-105"
                               />
                             ) : (

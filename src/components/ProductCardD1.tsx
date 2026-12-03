@@ -1,4 +1,5 @@
 import React from "react";
+import { StoreImage } from "./StoreImage";
 import classNames from "classnames";
 import { useFavorites, matchesFavorite } from "../context/FavoritesContext";
 
@@ -26,6 +27,7 @@ export interface ProductCardD1Props {
   cosplayOnly?: boolean;
   className?: string;
   style?: React.CSSProperties;
+  imageStrategy?: "priority" | "initial" | "native" | "deferred";
 }
 
 function formatMoney(n: number) {
@@ -96,9 +98,9 @@ export const ProductCardD1: React.FC<ProductCardD1Props> = ({
   cosplayOnly = false,
   className,
   style,
+  imageStrategy = "native",
 }) => {
   const { favorites, toggleProductFavorite } = useFavorites();
-  const [mousePos, setMousePos] = React.useState({ x: 50, y: 50 });
 
   const productID = card.slug;
   const isFavorite = matchesFavorite(favorites, card.id, productID);
@@ -112,7 +114,8 @@ export const ProductCardD1: React.FC<ProductCardD1Props> = ({
         const rect = e.currentTarget.getBoundingClientRect();
         const x = ((e.clientX - rect.left) / rect.width) * 100;
         const y = ((e.clientY - rect.top) / rect.height) * 100;
-        setMousePos({ x, y });
+        e.currentTarget.style.setProperty("--card-x", `${x}%`);
+        e.currentTarget.style.setProperty("--card-y", `${y}%`);
       }}
       className={classNames(
         "group flex flex-col h-full bg-black relative border border-white/10 hover:border-[#00eeff]/70 hover:-translate-y-1.5 transition-all duration-500 rounded-2xl overflow-hidden shadow-2xl hover:shadow-[0_18px_40px_rgba(0,0,0,0.55)]",
@@ -122,7 +125,7 @@ export const ProductCardD1: React.FC<ProductCardD1Props> = ({
       <div
         className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-0"
         style={{
-          background: `radial-gradient(circle at ${mousePos.x}% ${mousePos.y}%, rgba(0,238,255,0.15), transparent 40%)`,
+          background: "radial-gradient(circle at var(--card-x, 50%) var(--card-y, 50%), rgba(0,238,255,0.15), transparent 40%)",
         }}
       />
 
@@ -161,11 +164,11 @@ export const ProductCardD1: React.FC<ProductCardD1Props> = ({
 >
         <div className="aspect-[2/3] overflow-hidden bg-[#111] relative">
           {card.coverUrl ? (
-            <img
+            <StoreImage
               src={card.coverUrl}
               alt={card.title}
               className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110 group-hover:opacity-60"
-              loading="lazy"
+              strategy={imageStrategy}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-white/30 text-xs">

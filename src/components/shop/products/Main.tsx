@@ -1439,6 +1439,7 @@ export const Main: React.FC<Props> = ({
                   key={product.slug ?? index}
 
                   card={product}
+                  imageStrategy={index === 0 ? "priority" : index === 1 ? "initial" : "deferred"}
                   cosplayOnly={data.pagination?.tipoProducto === "cosplay"}
 
                 />

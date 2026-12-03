@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useRef } from "react";
+import { StoreImage } from "../StoreImage";
 
 type UniverseCard = {
   id: string;
@@ -18,66 +19,11 @@ export const UniverseRail: React.FC<Props> = ({
   basePath = "/explorar",
 }) => {
   const railRef = useRef<HTMLDivElement | null>(null);
-  const intervalRef = useRef<number | null>(null);
-  const [isInteracting, setIsInteracting] = useState(false);
-
-  const loopItems = useMemo(() => {
-    if (!items?.length) return [];
-    return [...items, ...items];
-  }, [items]);
-
   const buildHref = (universoId: string) => {
     const params = new URLSearchParams();
     params.set("universoId", universoId);
     return `${basePath}?${params.toString()}`;
   };
-
-  useEffect(() => {
-    const el = railRef.current;
-    if (!el || !items?.length) return;
-
-    const onWheel = (e: WheelEvent) => {
-      const isScrollable = el.scrollWidth > el.clientWidth;
-      if (!isScrollable) return;
-
-      e.preventDefault();
-      el.scrollLeft += e.deltaY + e.deltaX;
-    };
-
-    el.addEventListener("wheel", onWheel, { passive: false });
-
-    return () => {
-      el.removeEventListener("wheel", onWheel);
-    };
-  }, [items]);
-
-  useEffect(() => {
-    const el = railRef.current;
-    if (!el || !items?.length) return;
-
-    const startAutoScroll = () => {
-      if (intervalRef.current) window.clearInterval(intervalRef.current);
-
-      intervalRef.current = window.setInterval(() => {
-        if (!el || isInteracting) return;
-
-        const halfWidth = el.scrollWidth / 2;
-        el.scrollLeft += 1;
-
-        if (el.scrollLeft >= halfWidth) {
-          el.scrollLeft = el.scrollLeft - halfWidth;
-        }
-      }, 18);
-    };
-
-    startAutoScroll();
-
-    return () => {
-      if (intervalRef.current) {
-        window.clearInterval(intervalRef.current);
-      }
-    };
-  }, [items, isInteracting]);
 
   if (!items?.length) return null;
 
@@ -124,17 +70,17 @@ export const UniverseRail: React.FC<Props> = ({
         }}
       />
 
-      <section>
+      <section aria-label="Universos">
+        <div className="flex justify-end gap-2 px-4">
+          <button type="button" aria-label="Universos anteriores" className="rounded-full border border-white/20 px-3 py-1 hover:border-white/60" onClick={()=>railRef.current?.scrollBy({left:-Math.max(240,railRef.current.clientWidth*0.75),behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}>‹</button>
+          <button type="button" aria-label="Siguientes universos" className="rounded-full border border-white/20 px-3 py-1 hover:border-white/60" onClick={()=>railRef.current?.scrollBy({left:Math.max(240,railRef.current.clientWidth*0.75),behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}>›</button>
+        </div>
         <div
   ref={railRef}
-  onMouseEnter={() => setIsInteracting(true)}
-  onMouseLeave={() => setIsInteracting(false)}
-  onTouchStart={() => setIsInteracting(true)}
-  onTouchEnd={() => setIsInteracting(false)}
   className="overflow-x-auto overflow-y-hidden pb-3 pt-3 glass-scrollbar"
 >
           <div className="flex gap-5 min-w-max pr-2">
-            {loopItems.map((item, index) => {
+            {items.map((item, index) => {
               const isActive = String(activeUniversoId ?? "") === String(item.id);
 
               return (
@@ -150,12 +96,11 @@ export const UniverseRail: React.FC<Props> = ({
                   ].join(" ")}
                 >
                   {item.imageUrl ? (
-                    <img
+                    <StoreImage
                       src={item.imageUrl}
                       alt={item.title}
                       className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      loading="lazy"
-                      decoding="async"
+                      strategy="deferred"
                       onError={event=>{event.currentTarget.style.display="none";}}
                     />
                   ) : (

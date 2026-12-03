@@ -1,4 +1,5 @@
 import React from "react";
+import { StoreImage } from "../StoreImage";
 
 type CategoryItem = {
   meta: {
@@ -16,7 +17,7 @@ interface Props {
 };
 
 /* 🔥 CARD PRO */
-const CategoryCard: React.FC<{ item: CategoryItem; cosplayOnly?: boolean }> = ({ item, cosplayOnly = false }) => {
+const CategoryCard: React.FC<{ item: CategoryItem; cosplayOnly?: boolean; index: number }> = ({ item, cosplayOnly = false, index }) => {
   const personajeId = item.meta?.id_personaje;
 
   const href =
@@ -24,7 +25,7 @@ const CategoryCard: React.FC<{ item: CategoryItem; cosplayOnly?: boolean }> = ({
       ? `/shop?personajeId=${encodeURIComponent(String(personajeId))}${cosplayOnly ? "&tipoProducto=cosplay" : ""}`
       : "/shop";
 
-  // A static representative image: no per-card timer, observer or prefetch.
+  // A static representative image, admitted by the shared viewport queue.
   const active = item.meta.gallery?.[0]?.url;
   const [failed, setFailed] = React.useState<string | null>(null);
   const showImage = active && active !== failed;
@@ -35,7 +36,7 @@ const CategoryCard: React.FC<{ item: CategoryItem; cosplayOnly?: boolean }> = ({
       className="group relative aspect-[3/4] flex items-end p-3 sm:p-4 overflow-hidden bg-zinc-900 rounded-xl border border-white/5 hover:border-red-500/60 hover:-translate-y-1 transition-all duration-500 shadow-xl"
     >
       {!showImage && <div className="absolute inset-0 grid place-content-center text-center gap-2 bg-gradient-to-br from-[#232b36] via-zinc-900 to-black p-5"><span className="text-4xl font-black text-white/25">{item.meta.title.slice(0,2).toUpperCase()}</span><span className="text-xs text-zinc-400">{item.productsCount ? "Imágenes en preparación" : "Sin modelos todavía"}</span></div>}
-      {showImage ? <img src={active} loading="lazy" decoding="async" alt={item.meta.title}
+      {showImage ? <StoreImage src={active} strategy={index === 0 ? "priority" : index === 1 ? "initial" : "deferred"} alt={item.meta.title}
           onError={()=>setFailed(active ?? null)}
           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 group-hover:opacity-60" />
         : null}
@@ -69,7 +70,7 @@ export const CategoriesMini: React.FC<Props> = ({ data, cosplayOnly = false }) =
     <section className="px-4 sm:px-5">
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5">
         {data.map((item, index) => (
-          <CategoryCard key={item.meta.id_personaje ?? index} item={item} cosplayOnly={cosplayOnly} />
+          <CategoryCard key={item.meta.id_personaje ?? index} item={item} cosplayOnly={cosplayOnly} index={index} />
         ))}
       </div>
     </section>

@@ -142,6 +142,9 @@ export const Gallery: React.FC<Props> = ({
                 >
                   <img
                     src={item.url}
+                    loading={index === activeIndex ? "eager" : "lazy"}
+                    decoding="async"
+                    alt={`Perspectiva ${index+1}`}
                     className={classNames(
                       "w-full h-full object-cover",
                       !puedeVer(item) && "blur-md"
@@ -195,6 +198,9 @@ export const Gallery: React.FC<Props> = ({
 
                   <img
                     src={item.url}
+                    loading={index === activeIndex ? "eager" : "lazy"}
+                    decoding="async"
+                    alt={`Perspectiva ${index+1}`}
                     className={classNames(
                       "h-full w-full object-contain",
                       !puedeVer(item) && "blur-md"
@@ -235,7 +241,7 @@ export const Gallery: React.FC<Props> = ({
             {displaySlides.length > 1 && <button onClick={() => move(1)} aria-label="Siguiente" className="px-2 text-2xl">›</button>}
           </div>
           <div className="flex justify-center items-center gap-4"><button disabled={!allowed} onClick={()=>setZoom(z=>Math.max(100,z-25))} aria-label="Reducir zoom">−</button><span>{zoom}%</span><button disabled={!allowed} onClick={()=>setZoom(z=>Math.min(300,z+25))} aria-label="Aumentar zoom">+</button><button onClick={()=>{setZoom(100);viewport.current?.scrollTo(0,0);}}>Restablecer</button></div>
-          {displaySlides.length>1 && <div className="flex gap-2 overflow-x-auto shrink-0">{displaySlides.map((item,i)=><button key={i} onClick={()=>choose(i)} aria-label={`Perspectiva ${i+1}`} aria-current={i===viewerIndex} className={classNames("w-16 h-14 shrink-0 rounded border overflow-hidden",i===viewerIndex?"border-red-500":"border-gray-700")}>{puedeVer(item)?<img src={item.url} loading="lazy" alt="" className="w-full h-full object-cover"/>:<span>🔒</span>}</button>)}</div>}
+          {displaySlides.length>1 && <div className="flex gap-2 overflow-x-auto shrink-0">{displaySlides.map((item,i)=><button key={i} onClick={()=>choose(i)} aria-label={`Perspectiva ${i+1}`} aria-current={i===viewerIndex} className={classNames("w-16 h-14 shrink-0 rounded border overflow-hidden",i===viewerIndex?"border-red-500":"border-gray-700")}>{puedeVer(item)?<img src={item.url} loading="lazy" decoding="async" alt="" className="w-full h-full object-cover"/>:<span>🔒</span>}</button>)}</div>}
         </div>}
       </dialog>
 

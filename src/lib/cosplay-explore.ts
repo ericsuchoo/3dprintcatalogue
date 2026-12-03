@@ -7,31 +7,24 @@ type Universe = { id_universo: number; nombre_universo: string };
 
 // Fetch only the eligible product set once; no correlated product scans.
 export async function loadCosplayExplore(db: any, scope: string, universe: string | null, origin: string | null, discovery: boolean, requestedPage: number, pageSize: number, discoverySize: number) {
-  const data = await publicRead(scope, ['cosplay-explore-v364'], async () => {
-    // Aggregate the existing indexed cosplay set once; one representative URL per owner.
-    const products = (await db.prepare(`WITH counts AS (
-      SELECT pr.id_personaje, COUNT(*) AS n FROM productos pr INDEXED BY idx_store_cosplay_character_v4
-      WHERE NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL AND pr.id_personaje IS NOT NULL GROUP BY pr.id_personaje
-    ) SELECT c.id_personaje,c.n,${characterCoverSql('c.id_personaje','cosplay')} AS cover FROM counts c`).all()).results || [];
-    const grouped = new Map<number, { count: number; gallery: string[] }>();
-    for (const p of products) grouped.set(Number(p.id_personaje), {count:Number(p.n),gallery:typeof p.cover==='string'?[p.cover]:[]});
-    const ids = [...grouped.keys()];
-    const characters: Character[] = [];
-    const relations: Origin[] = [];
-    // D1 limits bound parameters per statement; keep batches below 100.
-    for (let i = 0; i < ids.length; i += 90) {
-      const chunk = ids.slice(i, i + 90);
-      const placeholders = chunk.map(() => '?').join(',');
-      const rows = (await db.prepare(`SELECT id_personaje, nombre_personaje, id_universo FROM personajes WHERE id_personaje IN (${placeholders})`).bind(...chunk).all()).results || [];
-      for (const p of rows) {
-        const g = grouped.get(Number(p.id_personaje))!;
-        characters.push({...p, productsCount: g.count, gallery: g.gallery.map(url=>({url}))});
-      }
-      const tags = (await db.prepare(`SELECT pe.id_personaje, e.id_etiqueta, e.nombre_etiqueta FROM personajes_etiquetas pe JOIN etiquetas e ON e.id_etiqueta = pe.id_etiqueta WHERE pe.id_personaje IN (${placeholders}) AND e.tipo_etiqueta = 'origen'`).bind(...chunk).all()).results || [];
-      relations.push(...tags);
-    }
-    const universes: Universe[] = (await db.prepare('SELECT id_universo, nombre_universo FROM universos ORDER BY nombre_universo ASC').all()).results || [];
-    const bounds = await db.prepare('SELECT (SELECT id_personaje FROM personajes ORDER BY id_personaje ASC LIMIT 1) AS min_id, (SELECT id_personaje FROM personajes ORDER BY id_personaje DESC LIMIT 1) AS max_id').first();
+  const data = await publicRead(scope, ['cosplay-explore-v365'], async () => {
+    // One indexed eligible-owner query, one origin query, one universe query and bounds.
+    // Avoid per-chunk IN calls and preserve the same count, eligibility and ordering.
+    const eligible = `SELECT pr.id_personaje, COUNT(*) AS n FROM productos pr INDEXED BY idx_store_cosplay_character_v4
+      WHERE NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL AND pr.id_personaje IS NOT NULL GROUP BY pr.id_personaje`;
+    const [productRows, tagRows, universeRows, bounds] = await Promise.all([
+      db.prepare(`WITH counts AS (${eligible}) SELECT p.id_personaje,p.nombre_personaje,p.id_universo,c.n,
+        ${characterCoverSql('c.id_personaje','cosplay')} AS cover FROM counts c JOIN personajes p ON p.id_personaje=c.id_personaje`).all(),
+      db.prepare(`SELECT pe.id_personaje,e.id_etiqueta,e.nombre_etiqueta FROM (
+        SELECT DISTINCT pr.id_personaje FROM productos pr INDEXED BY idx_store_cosplay_character_v4
+        WHERE NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL AND pr.id_personaje IS NOT NULL
+      ) c JOIN personajes_etiquetas pe ON pe.id_personaje=CAST(c.id_personaje AS TEXT) JOIN etiquetas e ON e.id_etiqueta=pe.id_etiqueta AND e.tipo_etiqueta='origen'`).all(),
+      db.prepare('SELECT id_universo, nombre_universo FROM universos ORDER BY nombre_universo ASC').all(),
+      db.prepare('SELECT (SELECT id_personaje FROM personajes ORDER BY id_personaje ASC LIMIT 1) AS min_id, (SELECT id_personaje FROM personajes ORDER BY id_personaje DESC LIMIT 1) AS max_id').first(),
+    ]);
+    const characters: Character[] = (productRows.results || []).map((p:any)=>({id_personaje:p.id_personaje,nombre_personaje:p.nombre_personaje,id_universo:p.id_universo,productsCount:Number(p.n),gallery:typeof p.cover==='string'?[{url:p.cover}]:[]}));
+    const relations: Origin[] = tagRows.results || [];
+    const universes: Universe[] = universeRows.results || [];
     return { characters, relations, universes, bounds };
   });
   // SQLite BINARY ordering uses UTF-8 bytes, not locale collation.
