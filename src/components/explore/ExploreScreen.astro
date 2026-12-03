@@ -1,5 +1,6 @@
 
 ---
+import { publicProductCover, coverGallery } from "../../lib/character-covers";
 import { loadCosplayExplore } from "../../lib/cosplay-explore";
 import { publicRead } from "../../lib/public-read-cache";
 import { measuredD1 } from "../../lib/d1-metrics";
@@ -12,6 +13,7 @@ type PersonajeRow = {
   id_universo?: number | null;
   productsCount?: number;
   img_personaje?: string | null;
+  cover_gallery?: string | null;
 };
 
 type UniversoRow = {
@@ -123,7 +125,7 @@ if (!db) {
   currentPage = result.currentPage;
   universoNombre = universos.find(u => u.id === universoId)?.title ?? null;
   origenNombre = origins.find(o => o.id === origenId)?.label ?? null;
-  categories = result.personajes.map(p => ({meta: {id_personaje: p.id_personaje, title: p.nombre_personaje, slug: slugify(p.nombre_personaje), gallery: p.img_personaje ? [{url: p.img_personaje}] : []}, productsCount: p.productsCount}));
+  categories = result.personajes.map(p => ({meta: {id_personaje: p.id_personaje, title: p.nombre_personaje, slug: slugify(p.nombre_personaje), gallery: p.gallery}, productsCount: p.productsCount}));
 } else {
   /* ========================= */
   /* ORIGENES                  */
@@ -290,23 +292,11 @@ if (!db) {
       p.nombre_personaje,
       p.id_universo,
 
-      ${cosplayOnly ? `COALESCE(
-        (SELECT pr.img_producto
-         FROM productos pr INDEXED BY idx_store_cosplay_character_v4
-         WHERE pr.id_personaje = p.id_personaje
-           AND NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL
-           AND NULLIF(TRIM(pr.img_producto), '') IS NOT NULL
-         ORDER BY pr.id_producto DESC LIMIT 1),
-        (SELECT pi.url FROM personajes_imagenes pi
-         WHERE pi.id_personaje = p.id_personaje
-         ORDER BY pi.es_principal DESC, pi.orden ASC LIMIT 1)
-      )` : `(
-        SELECT pi.url
-        FROM personajes_imagenes pi
-        WHERE pi.id_personaje = p.id_personaje
-        ORDER BY pi.es_principal DESC, pi.orden ASC
-        LIMIT 1
-      )`} AS img_personaje,
+      (SELECT json_group_array(url) FROM (
+        SELECT pr.img_producto AS url FROM productos pr ${productMode === "cosplay" ? "INDEXED BY idx_store_cosplay_character_v4" : ""}
+        WHERE pr.id_personaje=p.id_personaje ${productCountFilter} AND ${publicProductCover("pr")}
+        ORDER BY pr.id_producto ASC
+      )) AS cover_gallery,
 
       (
         SELECT COUNT(*)
@@ -398,14 +388,9 @@ if (!db) {
           () => "(?, ?, ?, ?)"
         ).join(", ");
 
-        const eligible = (alias: string) =>
-          cosplayOnly
-            ? `AND EXISTS (
-                SELECT 1 FROM productos pr
-                WHERE pr.id_personaje = ${alias}.id_personaje
-                  AND NULLIF(TRIM(pr.tipo_cosplay), '') IS NOT NULL
-              )`
-            : "";
+        const eligible = (alias: string) => `AND EXISTS (
+          SELECT 1 FROM productos pr WHERE pr.id_personaje=${alias}.id_personaje AND ${publicProductCover("pr")}
+        )`;
 
         const selectionSql = `
           WITH seeds(segment, min_id, start_id, max_id) AS (
@@ -471,9 +456,7 @@ if (!db) {
       id_personaje: p.id_personaje,
       title: p.nombre_personaje,
       slug: slugify(p.nombre_personaje),
-      gallery: p.img_personaje
-        ? [{ url: p.img_personaje }]
-        : [],
+      gallery: coverGallery(p.cover_gallery),
     },
     productsCount: Number(p.productsCount || 0),
   }));

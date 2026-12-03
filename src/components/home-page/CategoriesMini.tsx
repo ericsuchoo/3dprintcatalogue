@@ -27,43 +27,36 @@ const CategoryCard: React.FC<{ item: CategoryItem; cosplayOnly?: boolean }> = ({
   const images = item.meta.gallery || [];
 
   const [current, setCurrent] = React.useState(0);
-  const [prev, setPrev] = React.useState(0);
   const [paused, setPaused] = React.useState(false);
-
+  const [visible, setVisible] = React.useState(false);
+  const [failed, setFailed] = React.useState<string[]>([]);
+  const cardRef = React.useRef<HTMLAnchorElement>(null);
+  const valid = images.filter(x => !failed.includes(x.url));
+  const active = valid[current % Math.max(1, valid.length)]?.url;
+  React.useEffect(() => {setCurrent(0);setFailed([]);},[item.meta.id_personaje, images.map(x=>x.url).join("|")]);
   React.useEffect(() => {
-    if (images.length <= 1 || paused) return;
-
-    const interval = setInterval(() => {
-      setPrev(current);
-      setCurrent((prevIndex) => (prevIndex + 1) % images.length);
-    }, 2500);
-
-    return () => clearInterval(interval);
-  }, [images, paused, current]);
+    if (!cardRef.current || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting), {threshold:0.1});
+    observer.observe(cardRef.current); return ()=>observer.disconnect();
+  }, []);
+  React.useEffect(() => {
+    if (valid.length <= 1 || paused || !visible || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const interval = window.setInterval(() => {if(!document.hidden)setCurrent(i=>(i+1)%valid.length);}, 3500);
+    return () => window.clearInterval(interval);
+  }, [valid.length, paused, visible]);
 
   return (
     <a
+      ref={cardRef}
       href={href}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       className="group relative aspect-[3/4] flex items-end p-3 sm:p-4 overflow-hidden bg-zinc-900 rounded-xl border border-white/5 hover:border-red-500/60 hover:-translate-y-1 transition-all duration-500 shadow-xl"
     >
-      {images?.[0]?.url && (
-        <>
-          {/* 🔻 imagen anterior */}
-          <img
-            src={images[prev]?.url}
-            className="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-700"
-          />
-
-          {/* 🔥 imagen activa */}
-          <img
-            src={images[current]?.url}
-            alt={item.meta.title}
-            className="absolute inset-0 w-full h-full object-cover opacity-100 transition-opacity duration-700 group-hover:scale-110 group-hover:opacity-60"
-          />
-        </>
-      )}
+      {active ? <img src={active} loading="lazy" decoding="async" alt={item.meta.title}
+          onError={()=>setFailed(old=>old.includes(active)?old:[...old,active])}
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 group-hover:opacity-60" />
+        : <div className="absolute inset-0 grid place-content-center text-center gap-2 bg-gradient-to-br from-[#232b36] via-zinc-900 to-black p-5"><span className="text-4xl font-black text-white/25">{item.meta.title.slice(0,2).toUpperCase()}</span><span className="text-xs text-zinc-400">{item.productsCount ? "Imágenes en preparación" : "Sin modelos todavía"}</span></div>}
 
       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent pointer-events-none" />
       <div className="absolute inset-0 bg-black/15 opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10" />
@@ -94,7 +87,7 @@ export const CategoriesMini: React.FC<Props> = ({ data, cosplayOnly = false }) =
     <section className="px-4 sm:px-5">
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4 sm:gap-5">
         {data.map((item, index) => (
-          <CategoryCard key={index} item={item} cosplayOnly={cosplayOnly} />
+          <CategoryCard key={item.meta.id_personaje ?? index} item={item} cosplayOnly={cosplayOnly} />
         ))}
       </div>
     </section>

@@ -1,20 +1,21 @@
+import { publicProductCover } from './character-covers';
 import { publicRead } from './public-read-cache';
 
-type Character = { id_personaje: number; nombre_personaje: string; id_universo: number | null; productsCount: number; img_personaje: string | null };
+type Character = { id_personaje: number; nombre_personaje: string; id_universo: number | null; productsCount: number; gallery: {url:string}[] };
 type Origin = { id_etiqueta: number; nombre_etiqueta: string; id_personaje: number };
 type Universe = { id_universo: number; nombre_universo: string; img_universo: string | null };
 
 // Fetch only the eligible product set once; no correlated product scans.
 export async function loadCosplayExplore(db: any, scope: string, universe: string | null, origin: string | null, discovery: boolean, requestedPage: number, pageSize: number, discoverySize: number) {
-  const data = await publicRead(scope, ['cosplay-explore-v3'], async () => {
-    const products = (await db.prepare(`SELECT id_personaje, id_producto, img_producto FROM productos INDEXED BY idx_store_cosplay_character_v4 WHERE NULLIF(TRIM(tipo_cosplay), '') IS NOT NULL ORDER BY id_personaje, id_producto DESC`).all()).results || [];
-    const grouped = new Map<number, { count: number; cover: string | null }>();
+  const data = await publicRead(scope, ['cosplay-explore-v4'], async () => {
+    const products = (await db.prepare(`SELECT pr.id_personaje, pr.id_producto, CASE WHEN ${publicProductCover("pr")} THEN pr.img_producto ELSE NULL END AS img_producto FROM productos pr INDEXED BY idx_store_cosplay_character_v4 WHERE NULLIF(TRIM(tipo_cosplay), '') IS NOT NULL ORDER BY id_personaje, id_producto DESC`).all()).results || [];
+    const grouped = new Map<number, { count: number; gallery: string[] }>();
     for (const p of products) {
       if (p.id_personaje == null) continue;
       const id = Number(p.id_personaje);
-      const entry = grouped.get(id) || { count: 0, cover: null };
+      const entry = grouped.get(id) || { count: 0, gallery: [] };
       entry.count++;
-      if (!entry.cover && p.img_producto != null && String(p.img_producto).replace(/^ +| +$/g, '') !== '') entry.cover = p.img_producto;
+      if (typeof p.img_producto==='string' && !entry.gallery.includes(p.img_producto)) entry.gallery.push(p.img_producto);
       grouped.set(id, entry);
     }
     const ids = [...grouped.keys()];
@@ -27,7 +28,7 @@ export async function loadCosplayExplore(db: any, scope: string, universe: strin
       const rows = (await db.prepare(`SELECT id_personaje, nombre_personaje, id_universo FROM personajes WHERE id_personaje IN (${placeholders})`).bind(...chunk).all()).results || [];
       for (const p of rows) {
         const g = grouped.get(Number(p.id_personaje))!;
-        characters.push({...p, productsCount: g.count, img_personaje: g.cover});
+        characters.push({...p, productsCount: g.count, gallery: g.gallery.map(url=>({url}))});
       }
       const tags = (await db.prepare(`SELECT pe.id_personaje, e.id_etiqueta, e.nombre_etiqueta FROM personajes_etiquetas pe JOIN etiquetas e ON e.id_etiqueta = pe.id_etiqueta WHERE pe.id_personaje IN (${placeholders}) AND e.tipo_etiqueta = 'origen'`).bind(...chunk).all()).results || [];
       relations.push(...tags);
@@ -46,6 +47,7 @@ export async function loadCosplayExplore(db: any, scope: string, universe: strin
   let selected = data.characters.filter(c => (!universe || String(c.id_universo) === universe) && (!origin || originIds.has(Number(c.id_personaje))));
   let totalCharacters = 0, totalPages = 1, currentPage = 1;
   if (discovery) {
+    selected=selected.filter(c=>c.gallery.length>0);
     const min = Number(data.bounds?.min_id || 0), max = Number(data.bounds?.max_id || 0);
     if (min > 0 && max >= min) {
       const start = min + ((Math.floor(Date.now()/86400000)*7) % (max-min+1));
@@ -59,12 +61,5 @@ export async function loadCosplayExplore(db: any, scope: string, universe: strin
     currentPage = Math.min(requestedPage,totalPages);
     selected = selected.slice((currentPage-1)*pageSize,currentPage*pageSize);
   }
-  // Only fetch fallback images for the visible cards, never mutate cached rows.
-  const missing = selected.filter(c => !c.img_personaje).map(c => c.id_personaje);
-  const fallback = new Map<number,string>();
-  if (missing.length) {
-    const rows = (await db.prepare(`SELECT p.id_personaje, (SELECT pi.url FROM personajes_imagenes pi WHERE pi.id_personaje = p.id_personaje ORDER BY pi.es_principal DESC, pi.orden ASC LIMIT 1) AS url FROM personajes p WHERE p.id_personaje IN (${missing.map(() => '?').join(',')})`).bind(...missing).all()).results || [];
-    for (const r of rows) fallback.set(Number(r.id_personaje),r.url);
-  }
-  return { origins, universos, totalCharacters, totalPages, currentPage, personajes: selected.map(c => ({...c, img_personaje: c.img_personaje ?? fallback.get(Number(c.id_personaje)) ?? null})) };
+  return { origins, universos, totalCharacters, totalPages, currentPage, personajes: selected };
 }
